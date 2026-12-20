@@ -63,6 +63,9 @@ h2{font-size:30px;letter-spacing:-.5px;color:var(--navy);margin:0 0 8px}
 .apps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
 .apps .card a{font-weight:600;font-size:15px}
 .toolkit{margin-top:28px}
+.card p.label{color:var(--teal);margin-bottom:6px}
+#games .apps{grid-template-columns:repeat(2,1fr)}
+@media (max-width:820px){#games .apps{grid-template-columns:1fr}}
 .about{display:grid;grid-template-columns:1.4fr 1fr;gap:40px}
 .about ul{padding-left:18px;margin:0}
 .about li{margin-bottom:8px;font-size:15.5px}
@@ -128,7 +131,7 @@ footer .btn-primary{background:var(--glow);color:var(--void)}
 
 <nav><div class="wrap">
   <div class="name">Ahmed Iqbal</div>
-  <div class="links"><a href="#work">Case studies</a><a href="#demos">Demos</a><a href="#apps">Apps</a><a href="#about">About</a><a href="#contact">Contact</a></div>
+  <div class="links"><a href="#work">Case studies</a><a href="#demos">Demos</a><a href="#games">Games</a><a href="#apps">Apps</a><a href="#about">About</a><a href="#contact">Contact</a></div>
 </div></nav>
 
 <header><div class="wrap">
@@ -270,6 +273,15 @@ footer .btn-primary{background:var(--glow);color:var(--void)}
       </div>
     </div>
   </article>
+  <h3 class="gl" style="font-size:22px;color:var(--navy);margin:44px 0 6px;font-family:'Space Grotesk',Inter,sans-serif">More from the same role</h3>
+  <p class="sub" style="margin-bottom:22px">Smaller projects, same approach: understand the need, build it properly, test it, hand it over.</p>
+  <div class="grid3">
+    <div class="card gl"><p class="label">Web forms</p><h3>Rebuilt a program's referral pathway</h3><p>Worked with the program coordinator to replace a long referral form with a shorter one using conditional logic, built it on staging, coordinated go-live with the external web agency, and retired the old forms.</p></div>
+    <div class="card gl"><p class="label">Release process</p><h3>Staging site and a safe path to live</h3><p>Set up the website staging environment and a staging-to-live release process with the hosting vendor, so every change is tested before the public sees it.</p></div>
+    <div class="card gl"><p class="label">SharePoint</p><h3>A clearer front door to staff policies</h3><p>Built a SharePoint policies page, organised by category, that gives staff one simple place to find current policies held in the document centre.</p></div>
+    <div class="card gl"><p class="label">Security</p><h3>Single sign-on and MFA app audit</h3><p>Checked which work apps support single sign-on, authenticator MFA or SMS codes, ranked them by preference and filled gaps in the list, to support an organisation-wide security upgrade.</p></div>
+    <div class="card gl"><p class="label">AI adoption</p><h3>Helping colleagues use AI safely</h3><p>Show colleagues how to use ChatGPT and Claude for everyday drafting work, including what should never be entered into an AI tool.</p></div>
+  </div>
 </div></section>
 
 <section id="demos"><div class="wrap">
@@ -292,16 +304,38 @@ footer .btn-primary{background:var(--glow);color:var(--void)}
   </div>
 </div></section>
 
+<section id="games"><div class="wrap">
+  <h2 class="gl">Games</h2>
+  <p class="sub">Games I design and build with AI coding agents, with art from ChatGPT and voices, music and sound from ElevenLabs. They're where I practise fast prototyping, playtesting and release.</p>
+  <div class="apps">
+    <div class="card gl">
+      <p class="label">Live</p>
+      <h3>Desi Udaan</h3>
+      <p style="margin-bottom:12px">A one-touch arcade flying game with Urdu and Hindi support, live on Google Play and the Apple App Store.</p>
+      <a href="https://play.google.com/store/apps/details?id=com.mike1112.desiudaan">View on Google Play</a>
+    </div>
+    <div class="card gl">
+      <p class="label">Mobile game</p>
+      <h3>Paan Rush</h3>
+      <p>A match-3 puzzle game in Pakistani truck-art style, where matched pieces build a paan for talking customers, with a shop-upgrade meta game. Release on iOS and Android in progress.</p>
+    </div>
+    <div class="card gl">
+      <p class="label">Mobile game</p>
+      <h3>Chacha Chai: Cold Cup</h3>
+      <p>A 2D action game about a Pakistani uncle whose chai keeps him going, with roadside dhabas as checkpoints. Tested with players through TestFlight and reworked from their feedback, including simpler on-screen controls.</p>
+    </div>
+    <div class="card gl">
+      <p class="label">3D browser game</p>
+      <h3>Wings of Light</h3>
+      <p>A 3D flight-and-combat game that runs in the browser, with a story campaign. In development.</p>
+    </div>
+  </div>
+</div></section>
+
 <section id="apps"><div class="wrap">
   <h2 class="gl">Apps and creative work</h2>
   <p class="sub">Products I've taken from idea to release myself, directing AI coding agents (Claude Code and ChatGPT) while owning product decisions, testing, privacy disclosures and release.</p>
   <div class="apps">
-    <div class="card gl">
-      <p class="label">Game</p>
-      <h3>Desi Udaan</h3>
-      <p style="margin-bottom:12px">A one-touch arcade game, live on Google Play and the Apple App Store.</p>
-      <a href="https://play.google.com/store/apps/details?id=com.mike1112.desiudaan">View on Google Play</a>
-    </div>
     <div class="card gl">
       <p class="label">Apps</p>
       <h3>Daily wisdom apps</h3>
@@ -310,8 +344,13 @@ footer .btn-primary{background:var(--glow);color:var(--void)}
     <div class="card gl">
       <p class="label">Studio</p>
       <h3>Chapaid Studios</h3>
-      <p style="margin-bottom:12px">My games and comedy music label: songs made with ElevenLabs, visuals with ChatGPT and video with Kling, plus casual games.</p>
+      <p style="margin-bottom:12px">My games and comedy music label: songs made with ElevenLabs, visuals with ChatGPT and video with Kling.</p>
       <a href="https://www.youtube.com/@ChapaidStudios">Watch on YouTube</a>
+    </div>
+    <div class="card gl">
+      <p class="label">Prototype</p>
+      <h3>Roomkind</h3>
+      <p>A room-planning app prototype with 2D and 3D views, movable furniture and layout suggestions.</p>
     </div>
   </div>
 </div></section>
