@@ -139,7 +139,7 @@ footer{background:var(--void);color:#e9edf3;border-top:0}
 footer h2{color:#fff}
 footer p{color:#a9b3c2}
 footer .btn-primary{background:var(--glow);color:var(--void)}
-@media (max-width:820px){header{padding:72px 0 60px}header h1{font-size:38px}.shift.s4,.shift.s7{text-shadow:2px 0 var(--hot),-2px 0 var(--glow)}}
+@media (max-width:820px){header{padding:72px 0 60px}header h1{font-size:38px}.shiftbox{font-size:.88em}.shift.s4,.shift.s7{text-shadow:2px 0 var(--hot),-2px 0 var(--glow)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.gl{opacity:1;transform:none}}
 </style>
 </head>
@@ -401,6 +401,11 @@ footer .btn-primary{background:var(--glow);color:var(--void)}
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const el=document.getElementById('shift');
 let last=0;
+if(el&&!reduce&&document.fonts){
+  const probe=el.cloneNode(true);probe.removeAttribute('id');probe.style.cssText='position:absolute;visibility:hidden;left:-9999px';el.parentNode.appendChild(probe);
+  for(let n=0;n<24;n++){probe.className='shift s'+n;const cs=getComputedStyle(probe);document.fonts.load(cs.fontStyle+' '+cs.fontWeight+' 40px '+cs.fontFamily,'actually use.').catch(()=>{})}
+  setTimeout(()=>probe.remove(),3000);
+}
 if(el&&!reduce){
   setInterval(()=>{
     el.classList.add('flick');
