@@ -6,7 +6,7 @@
 <title>Ahmed Iqbal | Workflow Automation and Digital Delivery</title>
 <meta name="description" content="Ahmed Iqbal builds practical tools and AI workflows that teams actually use: Power Platform apps, WordPress plugins and AI agents, delivered with testing, privacy and handover built in.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Bebas+Neue&family=Playfair+Display:ital,wght@1,800&family=Space+Grotesk:wght@700&family=Syne:wght@800&family=Unbounded:wght@800&family=Major+Mono+Display&family=Instrument+Serif:ital@1&family=Rubik+Mono+One&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Bebas+Neue&family=Playfair+Display:ital,wght@1,800&family=Space+Grotesk:wght@700&family=Syne:wght@800&family=Unbounded:wght@800&family=Major+Mono+Display&family=Instrument+Serif:ital@1&family=Rubik+Mono+One&family=Monoton&family=Bungee&family=Pacifico&family=Press+Start+2P&family=Abril+Fatface&family=Permanent+Marker&family=Black+Ops+One&family=Orbitron:wght@900&family=Lobster&family=Audiowide&family=Shrikhand&family=VT323&family=Cinzel:wght@900&family=Barlow+Condensed:ital,wght@1,900&display=swap" rel="stylesheet">
 <style>
 :root{--navy:#0f2a44;--teal:#2a7f9e;--ink:#1d2430;--muted:#556173;--line:#dfe5ec;--soft:#f4f7fa;--live:#1f8a5b}
 *{box-sizing:border-box}
@@ -107,6 +107,22 @@ header .btn-ghost{border-color:#2c3442;color:#e9edf3}
 .shift.s5{font-family:"Major Mono Display",monospace;font-size:.9em;color:var(--glow)}
 .shift.s6{font-family:"Instrument Serif",serif;font-style:italic;font-weight:400;font-size:1.18em;color:#ff9ec0}
 .shift.s7{font-family:"Rubik Mono One",sans-serif;font-size:.78em;color:#fff;text-shadow:4px 4px 0 var(--hot),8px 8px 0 #3a2f86}
+.shift.s8{font-family:"Monoton",cursive;font-weight:400;font-size:.95em;color:#ff4fd8;text-shadow:0 0 12px rgba(255,79,216,.7)}
+.shift.s9{font-family:"Bungee",sans-serif;font-weight:400;font-size:.9em;color:#ffe14d}
+.shift.s10{font-family:"Pacifico",cursive;font-weight:400;font-size:.95em;color:#7ef9c4}
+.shift.s11{font-family:"Press Start 2P",monospace;font-weight:400;font-size:.5em;color:#b6ff3b;letter-spacing:0}
+.shift.s12{font-family:"Abril Fatface",serif;font-weight:400;color:#ff7a59}
+.shift.s13{font-family:"Permanent Marker",cursive;font-weight:400;color:#fff;transform:rotate(-3deg)}
+.shift.s14{font-family:"Black Ops One",sans-serif;font-weight:400;font-size:.95em;color:#c9d1d9;text-shadow:2px 2px 0 #000,0 0 0 #000}
+.shift.s15{font-family:"Orbitron",sans-serif;font-size:.8em;color:var(--glow);text-shadow:0 0 14px rgba(41,230,212,.8)}
+.shift.s16{font-family:"Lobster",cursive;font-weight:400;font-size:1.05em;color:#ffb3c7}
+.shift.s17{font-family:"Audiowide",sans-serif;font-weight:400;font-size:.85em;background:linear-gradient(180deg,#fff,#7b8cff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.shift.s18{font-family:"Shrikhand",cursive;font-weight:400;font-size:.9em;color:#ff9f1c;text-shadow:3px 3px 0 #6a1b9a}
+.shift.s19{font-family:"VT323",monospace;font-weight:400;font-size:1.25em;color:#39ff14;text-shadow:0 0 8px rgba(57,255,20,.6)}
+.shift.s20{font-family:"Cinzel",serif;font-size:.85em;letter-spacing:2px;color:#e8c872}
+.shift.s21{font-family:"Barlow Condensed",sans-serif;font-style:italic;font-size:1.15em;text-transform:uppercase;color:#fff;-webkit-text-stroke:1px var(--hot)}
+.shift.s22{font-family:Inter,sans-serif;font-weight:800;color:var(--void);background:var(--glow);padding:0 .15em;border-radius:4px}
+.shift.s23{font-family:"Space Grotesk",sans-serif;font-size:.95em;text-transform:uppercase;letter-spacing:6px;color:#fff;font-weight:700}
 .shift.flick{animation:flick .08s steps(2) 1}
 @keyframes flick{0%{transform:translate(-4px,2px) skewX(-12deg);text-shadow:-6px 0 var(--hot),6px 0 var(--glow);clip-path:inset(10% 0 55% 0)}50%{transform:translate(4px,-2px) skewX(8deg);clip-path:inset(50% 0 8% 0)}100%{transform:none;clip-path:inset(0)}}
 nav .name{cursor:default}
@@ -389,11 +405,11 @@ if(el&&!reduce){
   setInterval(()=>{
     el.classList.add('flick');
     setTimeout(()=>{
-      let n;do{n=Math.floor(Math.random()*8)}while(n===last);
+      let n;do{n=Math.floor(Math.random()*24)}while(n===last);
       el.className='shift s'+n+' flick';last=n;
-      setTimeout(()=>el.classList.remove('flick'),60);
-    },40);
-  },250);
+      setTimeout(()=>el.classList.remove('flick'),45);
+    },25);
+  },150);
 }
 const items=[...document.querySelectorAll('.gl')];
 if(!reduce&&'IntersectionObserver' in window){
