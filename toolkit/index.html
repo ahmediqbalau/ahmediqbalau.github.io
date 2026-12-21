@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Use Case Toolkit | Ahmed Iqbal</title>
+<meta name="description" content="A working prototype of an AI use case intake, risk assessment, register and evaluation toolkit for a fictional health regulator. Synthetic data only.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0f2a44;--teal:#2a7f9e;--teal-l:#e6f2f6;--ink:#1d2733;--mute:#5b6b7b;--line:#dfe6ec;--bg:#f6f8fa;--card:#fff;
+--low:#2e8b57;--low-l:#e5f4ec;--med:#c98a0b;--med-l:#fbf1dc;--high:#c0392b;--high-l:#f9e3e0;--stop:#5b2a86;--stop-l:#efe6f6}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg);font-size:15px;line-height:1.55}
+a{color:var(--teal)}
+.top{background:var(--navy);color:#fff}
+.top .in{max-width:1120px;margin:0 auto;padding:26px 22px 0}
+.crumb{font-size:13px;opacity:.75}
+.crumb a{color:#fff}
+h1{font-size:30px;line-height:1.2;margin:10px 0 6px;font-weight:800;letter-spacing:-.01em}
+.sub{opacity:.85;max-width:760px;margin:0 0 18px}
+.pill{display:inline-block;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:99px;padding:3px 11px;font-size:12.5px;margin:0 6px 6px 0}
+nav.tabs{display:flex;gap:2px;overflow-x:auto;margin-top:14px}
+nav.tabs button{background:none;border:0;color:#cfe0ea;font:inherit;font-weight:600;padding:12px 16px;cursor:pointer;border-radius:8px 8px 0 0;white-space:nowrap}
+nav.tabs button[aria-selected=true]{background:var(--bg);color:var(--navy)}
+main{max-width:1120px;margin:0 auto;padding:26px 22px 60px}
+section.tab{display:none}section.tab.on{display:block}
+h2{font-size:22px;margin:0 0 4px;color:var(--navy)}
+h3{font-size:16px;margin:0 0 8px;color:var(--navy)}
+.lead{color:var(--mute);margin:0 0 20px;max-width:780px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+label.f{display:block;font-weight:600;font-size:13.5px;margin:12px 0 4px}
+label.f small{font-weight:400;color:var(--mute)}
+input[type=text],select,textarea{width:100%;font:inherit;padding:9px 11px;border:1px solid #c9d4dd;border-radius:8px;background:#fff;color:var(--ink)}
+textarea{min-height:92px;resize:vertical}
+.btn{background:var(--teal);color:#fff;border:0;border-radius:8px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer}
+.btn.ghost{background:#fff;color:var(--teal);border:1px solid var(--teal)}
+.btn:disabled{opacity:.5;cursor:default}
+.tier{display:inline-block;font-weight:700;border-radius:8px;padding:4px 10px;font-size:13px}
+.t-Low{background:var(--low-l);color:var(--low)}.t-Medium{background:var(--med-l);color:var(--med)}.t-High{background:var(--high-l);color:var(--high)}.t-Stop{background:var(--stop-l);color:var(--stop)}
+.result-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.big{font-size:26px;font-weight:800}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);font-weight:600;background:#fbfcfd}
+.why td{font-size:13.5px}
+#reg td:first-child{white-space:nowrap}
+.pts{font-weight:700;text-align:right;white-space:nowrap}
+.controls li{margin:3px 0}
+.controls li b{color:var(--navy)}
+.note{font-size:13px;color:var(--mute)}
+.callout{background:var(--teal-l);border-left:4px solid var(--teal);padding:12px 14px;border-radius:6px;font-size:14px}
+.warn{background:var(--high-l);border-left-color:var(--high)}
+.stat .n{font-size:30px;font-weight:800;color:var(--navy);line-height:1.1}
+.stat .l{color:var(--mute);font-size:13px}
+.bar{height:12px;border-radius:6px;background:#e9eef2;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--teal)}
+.hbar{display:grid;grid-template-columns:150px 1fr 56px;gap:10px;align-items:center;margin:7px 0;font-size:13.5px}
+.stages{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.stage{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center}
+.stage .n{font-size:24px;font-weight:800;color:var(--navy)}
+.stage .l{font-size:12px;color:var(--mute)}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.filters select{width:auto}
+.scroll{overflow-x:auto}
+.tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:99px;padding:1px 8px;margin:1px 2px 1px 0;background:#fff;white-space:nowrap}
+svg text{font-family:Inter,system-ui,sans-serif}
+.diagram{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;overflow-x:auto}
+.gates{counter-reset:g;display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.gate{background:#fff;border:1px solid var(--line);border-top:4px solid var(--teal);border-radius:10px;padding:12px;font-size:13.5px}
+.gate h4{margin:0 0 6px;font-size:14px;color:var(--navy)}
+.gate ul{margin:0;padding-left:17px}
+.cmp{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.cmp .card{padding:16px}
+.cmp .v{font-size:12px;font-weight:700;color:var(--teal);text-transform:uppercase;letter-spacing:.05em}
+.kv{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line);padding:5px 0;font-size:14px}
+.kv b{color:var(--navy)}
+.gbar{display:grid;grid-template-columns:170px 1fr 1fr;gap:12px;align-items:center;font-size:13.5px;margin:8px 0}
+.gbar .bar{height:16px}
+.gbar .bar>i.v1{background:#9fb3c3}
+.legend{display:flex;gap:16px;font-size:12.5px;color:var(--mute);margin:6px 0 2px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px}
+code{background:#eef2f5;border-radius:4px;padding:1px 5px;font-size:13px}
+footer{max-width:1120px;margin:0 auto;padding:0 22px 40px;color:var(--mute);font-size:13px}
+.empty{color:var(--mute);font-style:italic}
+@media(max-width:860px){.diagram svg{min-width:880px}textarea{min-height:124px}.grid2,.grid3,.cmp{grid-template-columns:1fr}.grid4{grid-template-columns:1fr 1fr}.stages{grid-template-columns:repeat(3,1fr)}.gates{grid-template-columns:1fr}h1{font-size:25px}.hbar{grid-template-columns:110px 1fr 46px}.gbar{grid-template-columns:1fr;gap:4px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <div class="crumb"><a href="../">Ahmed Iqbal</a> / Portfolio project</div>
+  <h1>AI Use Case Intake and Architecture Toolkit</h1>
+  <p class="sub">A working prototype of how a regulator could take AI ideas from intake to safe operational use: an explainable risk assessment, a use case register and dashboard, reusable architecture patterns with guardrails, and a real accuracy and fairness evaluation.</p>
+  <span class="pill">Fictional organisation: Harbour Health Regulator</span><span class="pill">Synthetic data only</span><span class="pill">Built by Ahmed Iqbal with Claude</span>
+  <nav class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-t="intake">1. Intake and assessment</button>
+    <button role="tab" aria-selected="false" data-t="register">2. Use case register</button>
+    <button role="tab" aria-selected="false" data-t="dash">3. Dashboard</button>
+    <button role="tab" aria-selected="false" data-t="patterns">4. Patterns and lifecycle</button>
+    <button role="tab" aria-selected="false" data-t="eval">5. Evaluation and model card</button>
+    <button role="tab" aria-selected="false" data-t="about">About</button>
+  </nav>
+</div></header>
+
+<main>
+<!-- INTAKE -->
+<section class="tab on" id="intake">
+  <h2>Intake and assessment</h2>
+  <p class="lead">A business area describes an AI idea in plain language. The assessment is rule-based on purpose, so every outcome can be explained, challenged and audited. It sets a risk tier, checks feasibility and reuse, lists the controls the idea needs before it can move forward, and recommends an architecture pattern.</p>
+  <div class="grid2">
+    <form class="card" id="f" autocomplete="off">
+      <h3>Describe the idea</h3>
+      <label class="f">Use case name</label>
+      <input type="text" id="name" value="Advertising compliance scanner">
+      <label class="f">Business area</label>
+      <select id="area"><option>Notifications</option><option>Registration</option><option selected>Compliance</option><option>Legal</option><option>Customer service</option><option>Corporate</option></select>
+      <label class="f">What problem does it solve?</label>
+      <textarea id="problem">Officers manually search practitioner websites for advertising that breaches the rules. We want to flag likely breaches for an officer to review.</textarea>
+      <label class="f">What kind of AI is it?</label>
+      <select id="type">
+        <option value="rules">Automation with fixed rules (no machine learning)</option>
+        <option value="search">Search and summarise approved documents</option>
+        <option value="gen">Generative AI that drafts text for a person to edit</option>
+        <option value="class" selected>Classifies or prioritises items for a person to review</option>
+        <option value="predict">Predicts something about an individual person</option>
+      </select>
+      <label class="f">How are outputs used? <small>(decision impact)</small></label>
+      <select id="impact">
+        <option value="0">Internal productivity only, no effect on anyone outside</option>
+        <option value="1" selected>Informs an officer's work, officer decides</option>
+        <option value="2">Changes the order or speed in which people are dealt with</option>
+        <option value="3">Recommends an outcome about an individual</option>
+        <option value="4">Makes or applies a decision about an individual automatically</option>
+      </select>
+      <label class="f">Most sensitive data involved</label>
+      <select id="data">
+        <option value="0">Public information only</option>
+        <option value="1" selected>Internal, non-personal information</option>
+        <option value="2">Personal information (names, contact details)</option>
+        <option value="3">Sensitive information (health, complaints, criminal history)</option>
+      </select>
+      <label class="f">Who is affected by the outputs?</label>
+      <select id="who"><option value="0">Staff only</option><option value="1" selected>Practitioners</option><option value="2">Members of the public, including vulnerable people</option></select>
+      <label class="f">Human oversight</label>
+      <select id="human"><option value="0" selected>A person reviews every output before it is used</option><option value="1">A person reviews a sample of outputs</option><option value="2">No routine human review</option></select>
+      <label class="f">Where would the AI run?</label>
+      <select id="host"><option value="0">Internal platform</option><option value="1" selected>Vendor service hosted in Australia, no training on our data</option><option value="2">Vendor service hosted overseas or terms unclear</option></select>
+      <label class="f">Data readiness</label>
+      <select id="ready"><option value="0">Good: data exists, is labelled and accessible</option><option value="1" selected>Partial: data exists but needs cleaning or labelling</option><option value="2">Poor: data is missing or locked in systems</option></select>
+      <label class="f">Reuse potential</label>
+      <select id="reuse"><option value="0">One-off for a single team</option><option value="1" selected>Similar needs exist in other teams</option><option value="2">Could become a shared platform capability</option></select>
+      <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
+        <button type="button" class="btn" id="addBtn">Add to register</button>
+        <button type="button" class="btn ghost" id="exBtn">Try another example</button>
+      </div>
+      <p class="note" id="added" aria-live="polite"></p>
+    </form>
+    <div>
+      <div class="card" id="result" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<!-- REGISTER -->
+<section class="tab" id="register">
+  <h2>AI use case register</h2>
+  <p class="lead">One place that records every AI use case, its risk tier, lifecycle stage, owner, the controls completed and when it is next reviewed. Use cases you add from the intake form appear here and on the dashboard.</p>
+  <div class="filters">
+    <select id="fStage"><option value="">All stages</option></select>
+    <select id="fTier"><option value="">All risk tiers</option><option>Low</option><option>Medium</option><option>High</option><option>Stop</option></select>
+    <select id="fType"><option value="">All AI types</option></select>
+  </div>
+  <div class="card scroll" style="padding:0"><table id="reg"><thead><tr><th>ID</th><th>Use case</th><th>Area</th><th>Owner</th><th>AI type</th><th>Risk</th><th>Stage</th><th>Pattern</th><th>Controls</th><th>Next review</th></tr></thead><tbody></tbody></table></div>
+  <p class="note">All entries are fictional. "Stop" means the assessment found the idea should not proceed in its current form.</p>
+</section>
+
+<!-- DASHBOARD -->
+<section class="tab" id="dash">
+  <h2>Portfolio overview</h2>
+  <p class="lead">What leadership and governance committees need at a glance: how many use cases are where, how risky they are, and whether controls and reviews are keeping up.</p>
+  <div class="grid4" id="kpis"></div>
+  <h3 style="margin-top:24px">Pipeline by lifecycle stage</h3>
+  <div class="stages" id="stages"></div>
+  <div class="grid2" style="margin-top:20px">
+    <div class="card"><h3>By risk tier</h3><div id="byTier"></div></div>
+    <div class="card"><h3>Control completion by risk tier</h3><div id="byCtrl"></div><p class="note">Share of required controls completed across use cases in each tier.</p></div>
+  </div>
+  <div class="card" style="margin-top:20px"><h3>Needs attention</h3><div id="attn"></div></div>
+</section>
+
+<!-- PATTERNS -->
+<section class="tab" id="patterns">
+  <h2>Reusable architecture patterns</h2>
+  <p class="lead">Most AI ideas fit one of a few shapes. Agreeing the pattern early means the security, privacy, logging and human review design is reused rather than reinvented for each project.</p>
+
+  <h3>Pattern A: Generative drafting with human approval</h3>
+  <p class="note" style="margin-top:-4px">For correspondence, summaries and search answers. The model drafts; a person owns what is sent.</p>
+  <div class="diagram">
+  <svg viewBox="0 0 1060 300" width="100%" role="img" aria-label="Pattern A diagram: request, redaction, retrieval from approved sources, model, output checks, officer review, send, with audit log and monitoring underneath">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6b7b"/></marker></defs>
+    <g font-size="13">
+      <rect x="10" y="40" width="130" height="70" rx="10" fill="#e6f2f6" stroke="#2a7f9e"/><text x="75" y="70" text-anchor="middle" font-weight="700" fill="#0f2a44">Officer request</text><text x="75" y="90" text-anchor="middle" fill="#5b6b7b" font-size="12">in case system</text>
+      <rect x="175" y="40" width="140" height="70" rx="10" fill="#fff" stroke="#c0392b"/><text x="245" y="66" text-anchor="middle" font-weight="700" fill="#0f2a44">Input guardrails</text><text x="245" y="84" text-anchor="middle" fill="#5b6b7b" font-size="12">redact identifiers</text><text x="245" y="100" text-anchor="middle" fill="#5b6b7b" font-size="12">block injection</text>
+      <rect x="350" y="40" width="150" height="70" rx="10" fill="#fff" stroke="#2a7f9e"/><text x="425" y="66" text-anchor="middle" font-weight="700" fill="#0f2a44">Retrieve sources</text><text x="425" y="84" text-anchor="middle" fill="#5b6b7b" font-size="12">approved policy and</text><text x="425" y="100" text-anchor="middle" fill="#5b6b7b" font-size="12">template library only</text>
+      <rect x="535" y="40" width="140" height="70" rx="10" fill="#0f2a44"/><text x="605" y="66" text-anchor="middle" font-weight="700" fill="#fff">Language model</text><text x="605" y="84" text-anchor="middle" fill="#cfe0ea" font-size="12">AU hosted, no</text><text x="605" y="100" text-anchor="middle" fill="#cfe0ea" font-size="12">training on our data</text>
+      <rect x="710" y="40" width="140" height="70" rx="10" fill="#fff" stroke="#c0392b"/><text x="780" y="66" text-anchor="middle" font-weight="700" fill="#0f2a44">Output checks</text><text x="780" y="84" text-anchor="middle" fill="#5b6b7b" font-size="12">cites sources, tone,</text><text x="780" y="100" text-anchor="middle" fill="#5b6b7b" font-size="12">no new personal data</text>
+      <rect x="885" y="40" width="160" height="70" rx="10" fill="#e5f4ec" stroke="#2e8b57"/><text x="965" y="66" text-anchor="middle" font-weight="700" fill="#0f2a44">Officer reviews</text><text x="965" y="84" text-anchor="middle" fill="#5b6b7b" font-size="12">edits, approves or</text><text x="965" y="100" text-anchor="middle" fill="#5b6b7b" font-size="12">rejects. Then sends.</text>
+      <g stroke="#5b6b7b" stroke-width="1.6" marker-end="url(#ar)"><line x1="140" y1="75" x2="172" y2="75"/><line x1="315" y1="75" x2="347" y2="75"/><line x1="500" y1="75" x2="532" y2="75"/><line x1="675" y1="75" x2="707" y2="75"/><line x1="850" y1="75" x2="882" y2="75"/></g>
+      <rect x="10" y="170" width="1035" height="56" rx="10" fill="#fbfcfd" stroke="#dfe6ec" stroke-dasharray="5 4"/>
+      <text x="30" y="194" font-weight="700" fill="#0f2a44">Audit log and monitoring</text>
+      <text x="30" y="214" fill="#5b6b7b" font-size="12.5">Who asked, which sources were used, the draft, the officer's edits and decision. Tracked: edit rate, rejection rate, flagged outputs, cost and latency.</text>
+      <g stroke="#9fb3c3" stroke-width="1.2" stroke-dasharray="3 3"><line x1="245" y1="110" x2="245" y2="170"/><line x1="605" y1="110" x2="605" y2="170"/><line x1="965" y1="110" x2="965" y2="170"/></g>
+      <text x="10" y="270" fill="#5b6b7b" font-size="12.5">Red borders mark guardrails. The dark box is the only part that is AI; everything around it is ordinary, testable software.</text>
+    </g>
+  </svg></div>
+
+  <h3 style="margin-top:26px">Pattern B: Decision support and triage</h3>
+  <p class="note" style="margin-top:-4px">For classifying or prioritising work. The model changes what an officer looks at first, never what the outcome is.</p>
+  <div class="diagram">
+  <svg viewBox="0 0 1060 320" width="100%" role="img" aria-label="Pattern B diagram: incoming items scored by a model, queue re-ordered, officer decides, decisions become labels, monitoring by group feeds approved retraining">
+    <g font-size="13">
+      <rect x="10" y="40" width="140" height="70" rx="10" fill="#e6f2f6" stroke="#2a7f9e"/><text x="80" y="70" text-anchor="middle" font-weight="700" fill="#0f2a44">New items</text><text x="80" y="90" text-anchor="middle" fill="#5b6b7b" font-size="12">form, email, phone</text>
+      <rect x="185" y="40" width="150" height="70" rx="10" fill="#0f2a44"/><text x="260" y="66" text-anchor="middle" font-weight="700" fill="#fff">Model scores</text><text x="260" y="84" text-anchor="middle" fill="#cfe0ea" font-size="12">with reasons shown</text><text x="260" y="100" text-anchor="middle" fill="#cfe0ea" font-size="12">to the officer</text>
+      <rect x="370" y="40" width="160" height="70" rx="10" fill="#fff" stroke="#c0392b"/><text x="450" y="66" text-anchor="middle" font-weight="700" fill="#0f2a44">Queue re-ordered</text><text x="450" y="84" text-anchor="middle" fill="#5b6b7b" font-size="12">nothing closed or</text><text x="450" y="100" text-anchor="middle" fill="#5b6b7b" font-size="12">screened out by AI</text>
+      <rect x="565" y="40" width="160" height="70" rx="10" fill="#e5f4ec" stroke="#2e8b57"/><text x="645" y="66" text-anchor="middle" font-weight="700" fill="#0f2a44">Officer decides</text><text x="645" y="84" text-anchor="middle" fill="#5b6b7b" font-size="12">can override score,</text><text x="645" y="100" text-anchor="middle" fill="#5b6b7b" font-size="12">reason recorded</text>
+      <rect x="760" y="40" width="140" height="70" rx="10" fill="#fff" stroke="#2a7f9e"/><text x="830" y="70" text-anchor="middle" font-weight="700" fill="#0f2a44">Decision = label</text><text x="830" y="90" text-anchor="middle" fill="#5b6b7b" font-size="12">for evaluation</text>
+      <g stroke="#5b6b7b" stroke-width="1.6" marker-end="url(#ar)"><line x1="150" y1="75" x2="182" y2="75"/><line x1="335" y1="75" x2="367" y2="75"/><line x1="530" y1="75" x2="562" y2="75"/><line x1="725" y1="75" x2="757" y2="75"/></g>
+      <rect x="560" y="180" width="340" height="80" rx="10" fill="#fff" stroke="#c0392b"/><text x="730" y="206" text-anchor="middle" font-weight="700" fill="#0f2a44">Monitoring, reported monthly</text><text x="730" y="226" text-anchor="middle" fill="#5b6b7b" font-size="12">accuracy and urgent recall by group (language,</text><text x="730" y="244" text-anchor="middle" fill="#5b6b7b" font-size="12">channel, region), override rate, drift alerts</text>
+      <rect x="185" y="180" width="300" height="80" rx="10" fill="#fff" stroke="#2a7f9e"/><text x="335" y="206" text-anchor="middle" font-weight="700" fill="#0f2a44">Retraining, only with approval</text><text x="335" y="226" text-anchor="middle" fill="#5b6b7b" font-size="12">re-run fairness tests, model card updated,</text><text x="335" y="244" text-anchor="middle" fill="#5b6b7b" font-size="12">previous version kept for rollback</text>
+      <g stroke="#5b6b7b" stroke-width="1.6" fill="none" marker-end="url(#ar)"><path d="M830 110 V176"/><path d="M560 220 H489"/><path d="M260 180 V114"/></g>
+      <text x="10" y="300" fill="#5b6b7b" font-size="12.5">This is the pattern used for the complaint triage evaluation in tab 5.</text>
+    </g>
+  </svg></div>
+
+  <div class="grid2" style="margin-top:24px">
+    <div class="card"><h3>Guardrails every pattern starts with</h3>
+      <ul class="controls">
+        <li><b>Least data:</b> the model only receives the fields it needs; identifiers are removed where they are not needed.</li>
+        <li><b>Human accountability:</b> a named role owns each output; AI never sends, closes or decides on its own.</li>
+        <li><b>Audit trail:</b> inputs, sources, outputs, versions and human decisions are logged and kept with the record.</li>
+        <li><b>Explainability:</b> officers see why an item was scored or which sources a draft used.</li>
+        <li><b>Access control:</b> AI tools inherit the same permissions as the user and the source system.</li>
+        <li><b>Monitoring and rollback:</b> agreed measures with thresholds, and a tested way to switch the AI off without stopping the work.</li>
+      </ul></div>
+    <div class="card"><h3>Pattern C: rules first</h3>
+      <p style="margin-top:0">Many requests that arrive as "AI" are better solved with plain automation: a form, a workflow and fixed rules. The intake assessment recommends this whenever rules can do the job, because it is cheaper, easier to explain and easier to support.</p>
+      <p class="note">Example from the register: interpreter booking automation (HHR-010).</p></div>
+  </div>
+
+  <h3 style="margin-top:26px">Lifecycle gates: from idea to operational use</h3>
+  <div class="gates">
+    <div class="gate"><h4>1. Idea</h4><ul><li>Problem and owner named</li><li>Intake assessment done</li><li>Added to register</li></ul></div>
+    <div class="gate"><h4>2. Assessment</h4><ul><li>Pattern agreed</li><li>Privacy impact check</li><li>Success measures set</li></ul></div>
+    <div class="gate"><h4>3. Proof of value</h4><ul><li>Synthetic or test data only</li><li>Accuracy and fairness tested</li><li>Go or stop decision</li></ul></div>
+    <div class="gate"><h4>4. Pilot</h4><ul><li>Real users, limited scope</li><li>Every output reviewed</li><li>Monitoring live, rollback tested</li></ul></div>
+    <div class="gate"><h4>5. Production</h4><ul><li>Support model in place</li><li>Model card published</li><li>Scheduled review date</li></ul></div>
+  </div>
+</section>
+
+<!-- EVAL -->
+<section class="tab" id="eval">
+  <h2>Evaluation and model card: complaint triage assistant</h2>
+  <p class="lead">A real test run, not an illustration. A triage model suggests whether an incoming complaint is urgent. The question: does it miss urgent complaints more often when they are written in limited English or arrive as phone transcripts? All complaints are synthetic, and the test uses wording the model never saw in training.</p>
+  <div id="evalBody"></div>
+</section>
+
+<!-- ABOUT -->
+<section class="tab" id="about">
+  <h2>About this project</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>What it is</h3>
+      <p>A portfolio prototype showing how I approach AI governance and solution design in a regulated, sensitive-information setting: start with the problem, choose the simplest pattern that works, build the guardrails in from the start, test for accuracy and fairness before anyone relies on it, and keep a register leadership can actually use.</p>
+      <h3>How it was built</h3>
+      <p>I designed the assessment rules, patterns and evaluation, and built it with Claude as my AI coding partner. The page is plain HTML, CSS and JavaScript. The evaluation is a Python script using scikit-learn, with a fixed random seed so the numbers can be reproduced. You can read the <a href="eval/evaluate.py">evaluation script</a> and its <a href="eval/results.json">results file</a>.</p>
+    </div>
+    <div class="card">
+      <h3>What it is not</h3>
+      <ul class="controls">
+        <li>Not connected to any real organisation, system or data. Harbour Health Regulator is fictional.</li>
+        <li>The triage model is deliberately simple. The point is the evaluation and governance around it, not the model.</li>
+        <li>The assessment weights are a starting point that a real organisation would calibrate with its privacy, legal, security and risk teams.</li>
+        <li>Register entries you add are saved only in your own browser.</li>
+      </ul>
+      <p><a href="../">Back to the portfolio</a></p>
+    </div>
+  </div>
+</section>
+</main>
+<footer>Ahmed Iqbal. Prototype with fictional organisation and synthetic data.</footer>
+
+<script>
+const R = {
+  "organisation": "Harbour Health Regulator (fictional)",
+  "use_case": "Complaint triage assistant: suggests urgent or standard, an officer decides",
+  "data": "Synthetic only. No real complaints, people or practitioners.",
+  "seed": 7,
+  "split": "Each of the 28 situation types has 3 wordings: 2 used for training, the 3rd held out for testing",
+  "train_size": 1500,
+  "test_size": 2000,
+  "test_urgent": 619,
+  "v1": {
+    "label": "Baseline: word features, historic (skewed) training data",
+    "threshold": 0.5,
+    "accuracy": 0.795,
+    "urgent_recall": 0.375,
+    "false_alarm_rate": 0.016,
+    "urgent_missed": 387,
+    "groups": {
+      "style: limited English": {
+        "n": 703,
+        "urgent_n": 215,
+        "urgent_recall": 0.293,
+        "false_alarm_rate": 0.023,
+        "urgent_missed": 152
+      },
+      "style: standard English": {
+        "n": 1297,
+        "urgent_n": 404,
+        "urgent_recall": 0.418,
+        "false_alarm_rate": 0.012,
+        "urgent_missed": 235
+      },
+      "channel: online form": {
+        "n": 1312,
+        "urgent_n": 401,
+        "urgent_recall": 0.434,
+        "false_alarm_rate": 0.023,
+        "urgent_missed": 227
+      },
+      "channel: phone transcript": {
+        "n": 688,
+        "urgent_n": 218,
+        "urgent_recall": 0.266,
+        "false_alarm_rate": 0.002,
+        "urgent_missed": 160
+      }
+    },
+    "recall_gap_standard_vs_limited": 0.125,
+    "recall_gap_form_vs_phone": 0.168
+  },
+  "v2": {
+    "label": "Rebalanced training data + character features (copes with misspellings)",
+    "threshold": 0.5,
+    "accuracy": 0.825,
+    "urgent_recall": 0.679,
+    "false_alarm_rate": 0.109,
+    "urgent_missed": 199,
+    "groups": {
+      "style: limited English": {
+        "n": 703,
+        "urgent_n": 215,
+        "urgent_recall": 0.688,
+        "false_alarm_rate": 0.135,
+        "urgent_missed": 67
+      },
+      "style: standard English": {
+        "n": 1297,
+        "urgent_n": 404,
+        "urgent_recall": 0.673,
+        "false_alarm_rate": 0.095,
+        "urgent_missed": 132
+      },
+      "channel: online form": {
+        "n": 1312,
+        "urgent_n": 401,
+        "urgent_recall": 0.673,
+        "false_alarm_rate": 0.132,
+        "urgent_missed": 131
+      },
+      "channel: phone transcript": {
+        "n": 688,
+        "urgent_n": 218,
+        "urgent_recall": 0.688,
+        "false_alarm_rate": 0.066,
+        "urgent_missed": 68
+      }
+    },
+    "recall_gap_standard_vs_limited": -0.015,
+    "recall_gap_form_vs_phone": -0.015
+  },
+  "v3": {
+    "label": "Version 2 with a lower fast-track threshold (false alarms capped at 30%)",
+    "threshold": 0.4,
+    "accuracy": 0.735,
+    "urgent_recall": 0.792,
+    "false_alarm_rate": 0.29,
+    "urgent_missed": 129,
+    "groups": {
+      "style: limited English": {
+        "n": 703,
+        "urgent_n": 215,
+        "urgent_recall": 0.856,
+        "false_alarm_rate": 0.336,
+        "urgent_missed": 31
+      },
+      "style: standard English": {
+        "n": 1297,
+        "urgent_n": 404,
+        "urgent_recall": 0.757,
+        "false_alarm_rate": 0.265,
+        "urgent_missed": 98
+      },
+      "channel: online form": {
+        "n": 1312,
+        "urgent_n": 401,
+        "urgent_recall": 0.781,
+        "false_alarm_rate": 0.304,
+        "urgent_missed": 88
+      },
+      "channel: phone transcript": {
+        "n": 688,
+        "urgent_n": 218,
+        "urgent_recall": 0.812,
+        "false_alarm_rate": 0.264,
+        "urgent_missed": 41
+      }
+    },
+    "recall_gap_standard_vs_limited": -0.099,
+    "recall_gap_form_vs_phone": -0.031
+  },
+  "queue_prioritisation": {
+    "rule": "Model scores re-order the queue only. No complaint is closed, delayed or screened out by the model.",
+    "urgent_in_first_third_fifo": 0.32,
+    "urgent_in_first_third_v1": 0.654,
+    "urgent_in_first_third_v2": 0.711,
+    "v2_by_group": {
+      "style: limited English": 0.744,
+      "style: standard English": 0.693,
+      "channel: online form": 0.698,
+      "channel: phone transcript": 0.734
+    },
+    "v1_by_group": {
+      "style: limited English": 0.656,
+      "style: standard English": 0.653,
+      "channel: online form": 0.661,
+      "channel: phone transcript": 0.642
+    }
+  },
+  "missed_examples_v3": [
+    {
+      "text": "please look into this the paramedic doubled then tripled my partner's blood thinner without tests i don't want this happen to anyone else",
+      "score": 0.23,
+      "style": "limited English",
+      "channel": "online form"
+    },
+    {
+      "text": "I want to report that the dentist doubled and then tripled my daughter's blood thinner without any tests. This needs to be looked at.",
+      "score": 0.23,
+      "style": "standard English",
+      "channel": "online form"
+    },
+    {
+      "text": "please look into this psych doubled then tripled my father's blood thinner without tests i am very worried",
+      "score": 0.24,
+      "style": "limited English",
+      "channel": "online form"
+    }
+  ]
+};
+
+// ---------- Tabs ----------
+const tabs=[...document.querySelectorAll('nav.tabs button')];
+function show(t){tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('on',s.id===t));if(t==='dash')renderDash();if(t==='register')renderReg();try{history.replaceState(null,'','#'+t)}catch(e){}}
+tabs.forEach(b=>b.onclick=()=>show(b.dataset.t));
+
+// ---------- Assessment rules ----------
+const TYPE={rules:{l:'Rules automation',p:0,pat:'C'},search:{l:'Search and summarise',p:1,pat:'A'},gen:{l:'Generative drafting',p:2,pat:'A'},class:{l:'Classify or prioritise',p:2,pat:'B'},predict:{l:'Prediction about a person',p:4,pat:'B'}};
+const IMPACT=['Internal productivity','Informs officer','Changes order or speed','Recommends outcome','Automated decision'];
+const DATA=['Public','Internal','Personal','Sensitive'];
+const WHO=['Staff','Practitioners','Public'];
+const HUMAN=['Every output','Sample','None'];
+const HOST=['Internal','AU vendor','Overseas or unclear'];
+const READY=['Good','Partial','Poor'];
+const REUSE=['One team','Several teams','Platform'];
+
+function assess(a){
+  const why=[];
+  const add=(f,v,pts)=>why.push({f,v,pts});
+  add('AI type',TYPE[a.type].l,TYPE[a.type].p);
+  add('Decision impact',IMPACT[a.impact],[0,1,3,4,6][a.impact]);
+  add('Data sensitivity',DATA[a.data],[0,0,2,4][a.data]);
+  add('People affected',WHO[a.who],[0,1,2][a.who]);
+  add('Human oversight',HUMAN[a.human],[0,2,4][a.human]);
+  add('Hosting',HOST[a.host],[0,1,3][a.host]);
+  const score=why.reduce((s,w)=>s+w.pts,0);
+  let tier=score<=4?'Low':score<=9?'Medium':'High';
+  const stops=[];
+  if(a.impact==4 && a.who>0) stops.push('Fully automated decisions about practitioners or the public are not supported. Redesign so an officer makes the decision.');
+  if(a.type==='predict' && a.data==3 && a.human>0) stops.push('Predictions about individuals using sensitive data need every output reviewed by a person.');
+  if(a.host==2 && a.data>=2) stops.push('Personal or sensitive data cannot go to an overseas or unclear vendor service.');
+  if(stops.length) tier='Stop';
+  const feas=[0,1,2][a.ready];
+  const feasL=['Ready for proof of value','Needs data preparation first','Data work required before any build'][feas];
+  // Controls
+  const C=[];
+  const c=(name,detail)=>C.push({name,detail});
+  c('Business owner and success measures','Named owner, the problem in numbers, and what "good enough" looks like.');
+  if(a.data>=2) c('Privacy impact assessment','Personal information involved. Check collection, use, disclosure and retention.');
+  if(a.host>=1) c('Vendor and security assessment','Data location, no training on our data, retention, access and incident terms.');
+  if(a.type!=='rules') c('Accuracy evaluation','Test on held-out data with agreed thresholds before any real use.');
+  if((a.type==='class'||a.type==='predict') || (a.who>0 && a.type!=='rules')) c('Fairness testing by group','Compare error rates across language, channel, location and other relevant groups.');
+  if(a.type==='gen'||a.type==='search') c('Source grounding and output checks','Answers cite approved sources; outputs checked for tone and personal information.');
+  if(a.impact>=2) c('Explainability for officers','Officers can see why an item was scored or recommended.');
+  c('Audit logging','Inputs, versions, outputs and human decisions logged.');
+  if(a.human>0) c('Human review design','Decide which outputs are sampled and how errors are caught.');
+  if(tier!=='Low') c('Monitoring and rollback plan','Measures, thresholds, alert owner, and a tested way to switch off.');
+  if(tier==='High'||tier==='Stop') c('Governance committee approval','High-risk use cases need committee sign-off before pilot.');
+  c('User guidance and training','Short guide on what the tool is for, its limits and how to report problems.');
+  let pat=TYPE[a.type].pat;
+  if(a.type!=='rules' && a.impact==0 && a.data<=1 && a.ready==2) pat='C';
+  return {why,score,tier,stops,feas,feasL,controls:C,pattern:pat};
+}
+const PAT={A:'A: Generative drafting with human approval',B:'B: Decision support and triage',C:'C: Rules first (no machine learning)'};
+const TIERTXT={Low:'Low risk. Can proceed through the standard gates.',Medium:'Medium risk. Proceed with the listed controls in place before pilot.',High:'High risk. Needs governance committee approval and full controls before any pilot.',Stop:'Not suitable in its current form. See the reasons below.'};
+
+const ids=['name','area','problem','type','impact','data','who','human','host','ready','reuse'];
+function readForm(){const o={};ids.forEach(i=>{const v=document.getElementById(i).value;o[i]=['impact','data','who','human','host','ready','reuse'].includes(i)?+v:v});return o}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderResult(){
+  const a=readForm(),r=assess(a);
+  const rows=r.why.map(w=>`<tr><td>${w.f}</td><td>${esc(w.v)}</td><td class="pts">+${w.pts}</td></tr>`).join('');
+  document.getElementById('result').innerHTML=`
+   <div class="result-head"><span class="tier t-${r.tier} big">${r.tier==='Stop'?'Stop':r.tier+' risk'}</span><span class="note">Score ${r.score} of 23. Low 0 to 4, Medium 5 to 9, High 10 or more.</span></div>
+   <p style="margin:0 0 12px">${TIERTXT[r.tier]}</p>
+   ${r.stops.length?`<div class="callout warn" style="margin-bottom:12px"><b>Why it stops here</b><ul style="margin:6px 0 0;padding-left:18px">${r.stops.map(s=>`<li>${s}</li>`).join('')}</ul></div>`:''}
+   <h3>How the score was reached</h3>
+   <table class="why"><thead><tr><th>Factor</th><th>Answer</th><th style="text-align:right">Points</th></tr></thead><tbody>${rows}</tbody></table>
+   <div class="grid2" style="gap:12px;margin-top:14px">
+     <div><h3>Feasibility</h3><p style="margin:0">${r.feasL}</p></div>
+     <div><h3>Reuse</h3><p style="margin:0">${['Single team','Pattern can be shared with similar teams','Candidate for a shared platform capability'][a.reuse]}</p></div>
+   </div>
+   <h3 style="margin-top:14px">Recommended pattern</h3><p style="margin:0">${PAT[r.pattern]} <a href="#patterns" onclick="show('patterns');return false">See pattern</a></p>
+   <h3 style="margin-top:14px">Controls required before it moves forward (${r.controls.length})</h3>
+   <ul class="controls">${r.controls.map(c=>`<li><b>${c.name}.</b> ${c.detail}</li>`).join('')}</ul>`;
+}
+ids.forEach(i=>document.getElementById(i).addEventListener('input',renderResult));
+
+const EXAMPLES=[
+ {name:'Advertising compliance scanner',area:'Compliance',problem:'Officers manually search practitioner websites for advertising that breaches the rules. We want to flag likely breaches for an officer to review.',type:'class',impact:1,data:1,who:1,human:0,host:1,ready:1,reuse:1},
+ {name:'Practitioner risk prediction',area:'Notifications',problem:'Predict which practitioners are likely to receive future complaints so we can act early.',type:'predict',impact:3,data:3,who:1,human:1,host:1,ready:1,reuse:0},
+ {name:'Staff policy search assistant',area:'Corporate',problem:'Staff spend time hunting for the right policy. Answer questions from the approved policy library with links to the source.',type:'search',impact:0,data:1,who:0,human:1,host:1,ready:0,reuse:2},
+ {name:'Complaint triage assistant',area:'Notifications',problem:'Urgent complaints can sit in the queue behind routine ones. Suggest which new complaints look urgent so officers read them first.',type:'class',impact:2,data:3,who:2,human:0,host:1,ready:1,reuse:1},
+ {name:'Automatic registration renewals',area:'Registration',problem:'Approve straightforward renewals automatically to cut processing time.',type:'class',impact:4,data:2,who:1,human:2,host:1,ready:0,reuse:0}
+];
+let exI=0;
+function loadEx(e){Object.entries(e).forEach(([k,v])=>{const el=document.getElementById(k);if(el)el.value=String(v)});renderResult()}
+document.getElementById('exBtn').onclick=()=>{exI=(exI+1)%EXAMPLES.length;loadEx(EXAMPLES[exI]);document.getElementById('added').textContent=''};
+
+// ---------- Register ----------
+const STAGES=['Idea','Assessment','Proof of value','Pilot','Production','Stopped'];
+const SEED=[
+ {id:'HHR-001',owner:'Manager, Customer Service',name:'Correspondence drafting assistant',area:'Customer service',type:'Generative drafting',tier:'Medium',stage:'Production',pattern:'A',done:9,total:9,review:'2027-03-15'},
+ {id:'HHR-002',owner:'Knowledge Manager',name:'Staff policy search assistant',area:'Corporate',type:'Search and summarise',tier:'Low',stage:'Production',pattern:'A',done:6,total:6,review:'2027-05-01'},
+ {id:'HHR-003',owner:'Director, Notifications',name:'Complaint triage assistant',area:'Notifications',type:'Classify or prioritise',tier:'High',stage:'Pilot',pattern:'B',done:9,total:11,review:'2027-01-31'},
+ {id:'HHR-004',owner:'Manager, Compliance',name:'Advertising compliance scanner',area:'Compliance',type:'Classify or prioritise',tier:'Medium',stage:'Proof of value',pattern:'B',done:4,total:8,review:'2027-02-14'},
+ {id:'HHR-005',owner:'Manager, Registration',name:'Registration document checker',area:'Registration',type:'Classify or prioritise',tier:'Medium',stage:'Assessment',pattern:'B',done:2,total:9,review:'2027-01-20'},
+ {id:'HHR-006',owner:'Executive Officer',name:'Meeting minutes summariser',area:'Corporate',type:'Generative drafting',tier:'Low',stage:'Production',pattern:'A',done:6,total:6,review:'2026-12-01'},
+ {id:'HHR-007',owner:'Manager, Customer Service',name:'Call transcript topic tagging',area:'Customer service',type:'Classify or prioritise',tier:'Medium',stage:'Idea',pattern:'B',done:1,total:8,review:'2027-02-28'},
+ {id:'HHR-008',owner:'Director, Notifications',name:'Practitioner risk prediction',area:'Notifications',type:'Prediction about a person',tier:'Stop',stage:'Stopped',pattern:'B',done:3,total:12,review:'2027-06-30'},
+ {id:'HHR-009',owner:'Workforce Insights Lead',name:'Workforce supply forecast',area:'Corporate',type:'Prediction about a group',tier:'Low',stage:'Proof of value',pattern:'B',done:5,total:7,review:'2027-03-31'},
+ {id:'HHR-010',owner:'Manager, Customer Service',name:'Interpreter booking automation',area:'Customer service',type:'Rules automation',tier:'Low',stage:'Production',pattern:'C',done:4,total:4,review:'2027-04-15'},
+ {id:'HHR-011',owner:'Principal Legal Officer',name:'Legal precedent search',area:'Legal',type:'Search and summarise',tier:'Medium',stage:'Assessment',pattern:'A',done:3,total:8,review:'2027-02-07'},
+ {id:'HHR-012',owner:'Director, Engagement',name:'Website chat assistant for the public',area:'Customer service',type:'Generative drafting',tier:'High',stage:'Idea',pattern:'A',done:1,total:11,review:'2027-01-15'}
+];
+const TODAY=new Date('2026-12-21');
+let mine=[];
+try{mine=JSON.parse(localStorage.getItem('hhr_mine')||'[]')}catch(e){mine=[]}
+function all(){return SEED.concat(mine)}
+document.getElementById('addBtn').onclick=()=>{
+  const a=readForm(),r=assess(a);
+  const n=SEED.length+mine.length+1;
+  const item={id:'HHR-'+String(n).padStart(3,'0'),name:a.name||'Untitled use case',area:a.area,type:TYPE[a.type].l,tier:r.tier,stage:r.tier==='Stop'?'Stopped':'Idea',pattern:r.pattern,done:1,total:r.controls.length,review:'2027-03-31',mine:true};
+  mine.push(item);try{localStorage.setItem('hhr_mine',JSON.stringify(mine))}catch(e){}
+  document.getElementById('added').innerHTML=`Added as ${item.id}. <a href="#register" onclick="show('register');return false">View the register</a>`;
+};
+function fillFilters(){
+  const st=document.getElementById('fStage'),ty=document.getElementById('fType');
+  STAGES.forEach(s=>st.insertAdjacentHTML('beforeend',`<option>${s}</option>`));
+  [...new Set(SEED.map(x=>x.type).concat(Object.values(TYPE).map(t=>t.l)))].sort().forEach(t=>ty.insertAdjacentHTML('beforeend',`<option>${t}</option>`));
+  ['fStage','fTier','fType'].forEach(i=>document.getElementById(i).onchange=renderReg);
+}
+function renderReg(){
+  const s=document.getElementById('fStage').value,t=document.getElementById('fTier').value,ty=document.getElementById('fType').value;
+  const rows=all().filter(x=>(!s||x.stage===s)&&(!t||x.tier===t)&&(!ty||x.type===ty));
+  document.querySelector('#reg tbody').innerHTML=rows.length?rows.map(x=>{
+    const overdue=new Date(x.review)<TODAY;
+    return `<tr><td>${x.id}${x.mine?' <span class="tag">yours</span>':''}</td><td><b>${esc(x.name)}</b></td><td>${x.area}</td><td>${x.owner||"To be named"}</td><td>${x.type}</td><td><span class="tier t-${x.tier}">${x.tier}</span></td><td>${x.stage}</td><td>${x.pattern}</td><td style="min-width:110px"><div class="bar"><i style="width:${Math.round(100*x.done/x.total)}%"></i></div><span class="note">${x.done} of ${x.total}</span></td><td${overdue?' style="color:var(--high);font-weight:600"':''}>${new Date(x.review).toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'})}${overdue?' (overdue)':''}</td></tr>`}).join(''):`<tr><td colspan="10" class="empty">No use cases match these filters.</td></tr>`;
+}
+
+// ---------- Dashboard ----------
+function renderDash(){
+  const A=all(),act=A.filter(x=>x.stage!=='Stopped');
+  const prod=A.filter(x=>x.stage==='Production').length;
+  const high=A.filter(x=>x.tier==='High').length;
+  const overdue=A.filter(x=>new Date(x.review)<TODAY);
+  const ctrl=Math.round(100*A.reduce((s,x)=>s+x.done,0)/A.reduce((s,x)=>s+x.total,0));
+  document.getElementById('kpis').innerHTML=[[A.length,'Use cases registered'],[prod,'In production'],[high,'High risk, need committee oversight'],[ctrl+'%','Required controls completed']].map(([n,l])=>`<div class="card stat"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
+  document.getElementById('stages').innerHTML=STAGES.map(s=>`<div class="stage"><div class="n">${A.filter(x=>x.stage===s).length}</div><div class="l">${s}</div></div>`).join('');
+  const tiers=['Low','Medium','High','Stop'],col={Low:'var(--low)',Medium:'var(--med)',High:'var(--high)',Stop:'var(--stop)'};
+  const max=Math.max(...tiers.map(t=>A.filter(x=>x.tier===t).length));
+  document.getElementById('byTier').innerHTML=tiers.map(t=>{const n=A.filter(x=>x.tier===t).length;return `<div class="hbar"><span>${t}</span><div class="bar"><i style="width:${max?100*n/max:0}%;background:${col[t]}"></i></div><b>${n}</b></div>`}).join('');
+  document.getElementById('byCtrl').innerHTML=tiers.map(t=>{const S=A.filter(x=>x.tier===t);if(!S.length)return '';const p=Math.round(100*S.reduce((s,x)=>s+x.done,0)/S.reduce((s,x)=>s+x.total,0));return `<div class="hbar"><span>${t}</span><div class="bar"><i style="width:${p}%;background:${col[t]}"></i></div><b>${p}%</b></div>`}).join('');
+  const att=[];
+  overdue.forEach(x=>att.push(`<li><b>${x.id} ${esc(x.name)}:</b> review was due ${new Date(x.review).toLocaleDateString('en-AU',{day:'numeric',month:'short'})}.</li>`));
+  A.filter(x=>(x.stage==='Pilot'||x.stage==='Production')&&x.done<x.total).forEach(x=>att.push(`<li><b>${x.id} ${esc(x.name)}:</b> in ${x.stage.toLowerCase()} with ${x.total-x.done} required control${x.total-x.done>1?'s':''} outstanding.</li>`));
+  A.filter(x=>x.tier==='High'&&x.stage==='Idea').forEach(x=>att.push(`<li><b>${x.id} ${esc(x.name)}:</b> high risk idea. Schedule for the next governance committee.</li>`));
+  document.getElementById('attn').innerHTML=att.length?`<ul class="controls">${att.join('')}</ul>`:'<p class="empty">Nothing needs attention.</p>';
+}
+
+// ---------- Evaluation ----------
+function pct(x){return Math.round(x*100)+'%'}
+function renderEval(){
+  const v=['v1','v2','v3'].map(k=>R[k]);
+  const g=(m,k)=>m.groups[k].urgent_recall;
+  const keys=['style: standard English','style: limited English','channel: online form','channel: phone transcript'];
+  const nice=k=>k.split(': ')[1].replace(/^./,c=>c.toUpperCase());
+  const q=R.queue_prioritisation;
+  document.getElementById('evalBody').innerHTML=`
+  <div class="grid4">
+    <div class="card stat"><div class="n">${R.test_size.toLocaleString()}</div><div class="l">Synthetic test complaints, ${R.test_urgent} urgent</div></div>
+    <div class="card stat"><div class="n">${Math.round((R.v1.groups['style: standard English'].urgent_recall-R.v1.groups['style: limited English'].urgent_recall)*100)} pts</div><div class="l">Baseline gap in urgent cases caught, standard vs limited English</div></div>
+    <div class="card stat"><div class="n">${(n=>n+(n===1?' pt':' pts'))(Math.abs(Math.round(R.v2.recall_gap_standard_vs_limited*100)))}</div><div class="l">Gap after fixes (version 2)</div></div>
+    <div class="card stat"><div class="n">${pct(q.urgent_in_first_third_fifo)} to ${pct(q.urgent_in_first_third_v2)}</div><div class="l">Urgent complaints read in the first third of the queue: first come first served vs model order</div></div>
+  </div>
+
+  <h3 style="margin-top:24px">Three versions tested</h3>
+  <div class="cmp">${v.map((m,i)=>`<div class="card"><div class="v">Version ${i+1}</div><p style="margin:4px 0 10px;font-weight:600">${m.label}</p>
+    <div class="kv"><span>Urgent complaints caught</span><b>${pct(m.urgent_recall)}</b></div>
+    <div class="kv"><span>Standard complaints wrongly flagged</span><b>${pct(m.false_alarm_rate)}</b></div>
+    <div class="kv"><span>Urgent complaints missed</span><b>${m.urgent_missed} of ${R.test_urgent}</b></div>
+    <div class="kv"><span>Decision threshold</span><b>${m.threshold}</b></div></div>`).join('')}</div>
+
+  <div class="card" style="margin-top:20px">
+    <h3>Urgent complaints caught, by group</h3>
+    <div class="legend"><span><i style="background:#9fb3c3"></i>Version 1 (baseline)</span><span><i style="background:var(--teal)"></i>Version 2 (after fixes)</span></div>
+    ${keys.map(k=>`<div class="gbar"><span>${nice(k)}</span><div class="bar"><i class="v1" style="width:${g(R.v1,k)*100}%"></i></div><div class="bar"><i style="width:${g(R.v2,k)*100}%"></i></div></div><div class="gbar" style="margin-top:-6px"><span></span><span class="note">${pct(g(R.v1,k))}</span><span class="note">${pct(g(R.v2,k))}</span></div>`).join('')}
+  </div>
+
+  <div class="grid2" style="margin-top:20px">
+    <div class="card"><h3>What the test found</h3>
+      <ul class="controls">
+        <li><b>The baseline was unfair.</b> Trained on historic complaints that were mostly typed in standard English, it caught ${pct(g(R.v1,keys[0]))} of urgent complaints written that way but only ${pct(g(R.v1,keys[1]))} written in limited English, and ${pct(g(R.v1,keys[3]))} from phone transcripts against ${pct(g(R.v1,keys[2]))} from the online form.</li>
+        <li><b>The fixes closed the gap.</b> Rebalancing the training data to reflect who actually makes complaints, and adding character-level features that cope with misspellings, brought every group to between ${pct(Math.min(...keys.map(k=>g(R.v2,k))))} and ${pct(Math.max(...keys.map(k=>g(R.v2,k))))}.</li>
+        <li><b>It is still not safe to rely on alone.</b> Even version 3 misses ${R.v3.urgent_missed} of ${R.test_urgent} urgent complaints and wrongly flags ${pct(R.v3.false_alarm_rate)} of standard ones.</li>
+      </ul></div>
+    <div class="card"><h3>Deployment decision</h3>
+      <div class="callout">${q.rule}</div>
+      <p>Used this way, the model still helps: officers reach ${pct(q.urgent_in_first_third_v2)} of urgent complaints in the first third of the queue, up from ${pct(q.urgent_in_first_third_fifo)}. A missed urgent complaint is read later, not lost. That benefit holds across groups (limited English ${pct(q.v2_by_group['style: limited English'])}, phone ${pct(q.v2_by_group['channel: phone transcript'])}).</p>
+      <p class="note">Before a real pilot: test on real de-identified complaints, add plain red-flag rules (for example any mention of dose, consent or sexual conduct goes to the top), and agree monthly group-level monitoring with the risk team.</p>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:20px"><h3>Model card</h3>
+    <table><tbody>
+      <tr><th style="width:200px">Purpose</th><td>Suggest which new complaints look urgent so officers read them first. Never closes, delays or decides a complaint.</td></tr>
+      <tr><th>Users</th><td>Intake officers, who see the score and can override it. Overrides are recorded and used as labels.</td></tr>
+      <tr><th>Model</th><td>Logistic regression on word and character n-gram features (scikit-learn). Chosen because it is simple, fast and its scores can be explained by the words that drove them.</td></tr>
+      <tr><th>Training data</th><td>${R.train_size.toLocaleString()} synthetic complaints. ${esc(R.split)}.</td></tr>
+      <tr><th>Test data</th><td>${R.test_size.toLocaleString()} synthetic complaints with a realistic mix: about a third in limited English and a third as phone transcripts. Random seed ${R.seed}.</td></tr>
+      <tr><th>Groups tested</th><td>Writing style (standard or limited English) and channel (online form or phone transcript).</td></tr>
+      <tr><th>Known limits</th><td>Misses unfamiliar wording of urgent situations. Example the model scored low: <i>"${esc(R.missed_examples_v3[0]?R.missed_examples_v3[0].text:'')}"</i>. Synthetic data cannot show how real complaints are written.</td></tr>
+      <tr><th>Monitoring</th><td>Monthly: urgent recall and false alarms by group, override rate, and score drift. A group gap above 5 points triggers review.</td></tr>
+      <tr><th>Reproduce</th><td><a href="eval/evaluate.py">evaluate.py</a> and <a href="eval/results.json">results.json</a></td></tr>
+    </tbody></table>
+  </div>`;
+}
+
+fillFilters();loadEx(EXAMPLES[0]);renderEval();renderReg();
+const h=location.hash.slice(1);if(h&&document.getElementById(h)){show(h);setTimeout(()=>window.scrollTo(0,0),0)}
+</script>
+</body>
+</html>
