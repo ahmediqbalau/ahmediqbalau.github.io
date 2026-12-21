@@ -58,6 +58,10 @@ h2{font-size:30px;letter-spacing:-.5px;color:var(--navy);margin:0 0 8px}
 .arrow{text-align:center;color:var(--teal);font-size:18px;line-height:1;margin:5px 0}
 .flow .note{font-size:13px;color:var(--muted);margin:14px 2px 0}
 .demo{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.feature{grid-column:1/-1;display:grid;grid-template-columns:1fr 1.15fr;gap:24px;align-items:center}
+.feature .fimg{display:block;border:1px solid var(--line, #dfe6ec);border-radius:10px;overflow:hidden}
+.feature .fimg img{width:100%;display:block}
+
 .stat{font-size:34px;font-weight:700;color:var(--navy);letter-spacing:-.5px;line-height:1.1}
 .statlabel{font-size:14px;color:var(--muted);margin-bottom:14px}
 .apps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
@@ -65,8 +69,6 @@ h2{font-size:30px;letter-spacing:-.5px;color:var(--navy);margin:0 0 8px}
 .shot{margin:-24px -24px 18px;aspect-ratio:16/9;overflow:hidden;border-radius:12px 12px 0 0;background:#0b0d13}
 .shot img{width:100%;height:100%;object-fit:cover;display:block}
 .shot.contain img{object-fit:contain}
-.caseshot{display:block;margin-bottom:16px;border-radius:12px;overflow:hidden;border:1px solid var(--line);box-shadow:0 6px 18px rgba(15,42,68,.08)}
-.caseshot img{display:block;width:100%;height:auto}
 .shot.du{background:linear-gradient(135deg,#ffb547,#f07c1d)}
 .shot.du img{object-fit:contain;padding:10px 0}
 .mock{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:16px;font-size:13px;box-shadow:0 6px 18px rgba(15,42,68,.08)}
@@ -104,7 +106,7 @@ footer p{color:var(--muted);margin:0 0 20px}
   header{padding:56px 0 44px}
   header h1{font-size:33px}
   header p.lead{font-size:18px}
-  .grid3,.apps,.demo,.cols,.about{grid-template-columns:1fr}
+  .grid3,.apps,.demo,.cols,.about,.feature{grid-template-columns:1fr}
   .case{padding:22px}
   .case h3{font-size:20px}
   section{padding:48px 0}
@@ -354,6 +356,17 @@ footer .btn-primary{background:var(--glow);color:var(--void)}
   <h2 class="gl">Demos</h2>
   <p class="sub">Built for fictional organisations with synthetic data, so they can be shown in full.</p>
   <div class="demo">
+    <div class="card gl feature">
+      <div class="ftext">
+        <p class="label">Python, scikit-learn and JavaScript, built with Claude</p>
+        <h3>AI use case intake and architecture toolkit</h3>
+        <p>How a regulator could take AI ideas safely from intake to operational use. An explainable risk assessment sets the tier and the controls each idea needs, a register and dashboard track every use case, two reusable architecture patterns build in the guardrails, and a real evaluation tests a complaint triage model for fairness.</p>
+        <div class="stat">13 pts to 1 pt</div>
+        <div class="statlabel">gap in urgent complaints caught between standard and limited English, before and after fixes, on 2,000 synthetic complaints</div>
+        <a href="toolkit/">Open the toolkit</a>
+      </div>
+      <a class="fimg" href="toolkit/#eval"><img src="img/toolkit.jpg" alt="Evaluation results from the toolkit: three model versions compared" loading="lazy"></a>
+    </div>
     <div class="card gl">
       <p class="label">Claude Code and the Claude API</p>
       <h3>AI operations agent with guardrails</h3>
@@ -405,46 +418,6 @@ footer .btn-primary{background:var(--glow);color:var(--void)}
 <section id="apps"><div class="wrap">
   <h2 class="gl">Apps and creative work</h2>
   <p class="sub">Products I've taken from idea to release myself, directing AI coding agents (Claude Code and ChatGPT) while owning product decisions, testing, privacy disclosures and release.</p>
-
-  <article class="case gl">
-    <div class="top">
-      <div><p class="label">Personal project</p><h3>Workbench: a project tracker that picks by how you feel, not by due date</h3></div>
-      <span class="status live">Live demo</span>
-    </div>
-    <div class="meta"><span class="tag">HTML, CSS, JavaScript</span><span class="tag">AI coding agents</span><span class="tag">Works offline</span><span class="tag">Accessibility</span></div>
-    <div class="cols">
-      <div>
-        <h4>The problem</h4>
-        <p>I juggle a lot of projects across work, games, apps and writing. Task apps sort by due date, which isn't how I choose what to work on. I choose by the energy and interest I have in that moment, so the list never matched what I was actually going to do.</p>
-        <h4>What I did</h4>
-        <ul>
-          <li>Replaced deadlines with heat: a project is hot, simmering or parked, and a hot one cools by itself after two quiet weeks.</li>
-          <li>Made a quick check-in the main control. Mood, energy and how much I want to move set the suggested projects, the length of the start timer and the scene on screen.</li>
-          <li>Built it with an AI coding agent in more than a dozen small releases, with each change tested on a copy with sample data before it touched my own.</li>
-          <li>Researched what helps people get started, then built those in: pairing a dull job with something enjoyable, short start timers, and breaking work into small steps.</li>
-          <li>Checked the design against accessibility guidance for neurodivergent users and added a calm mode, with no motion and suggestions that stay put.</li>
-        </ul>
-        <h4>Design decisions</h4>
-        <ul>
-          <li><b>No guilt.</b> Nothing is ever overdue, and "Not now" rests a project without a penalty.</li>
-          <li><b>Your data stays with you.</b> The demo keeps everything in your own browser and sends nothing to a server.</li>
-          <li><b>Evidence before scale.</b> So far it has one daily user, me. A small tester round comes next, before I take it any further.</li>
-        </ul>
-        <div class="btns"><a class="btn-primary" href="workbench/">Try the live demo</a></div>
-      </div>
-      <div class="flow">
-        <a class="caseshot" href="workbench/"><img src="img/workbench.jpg" alt="Workbench demo: a check-in of mood and energy on the left, three suggested projects on the right, and projects shown as glowing embers above a fire" loading="lazy" width="1280" height="720"></a>
-        <div class="step"><b>Check in</b><span>Mood, energy and drive, right now</span></div>
-        <div class="arrow">↓</div>
-        <div class="step"><b>A mode for the moment</b><span>Build, steady, finish, easy or play</span></div>
-        <div class="arrow">↓</div>
-        <div class="step"><b>One pick</b><span>A next step with a short start timer</span></div>
-        <div class="arrow">↓</div>
-        <div class="step"><b>Momentum</b><span>Moves and finishes add up across the week</span></div>
-        <p class="note">The demo runs on made-up projects.</p>
-      </div>
-    </div>
-  </article>
   <div class="apps">
     <div class="card gl">
       <div class="shot"><img src="img/daily-apps.jpg" alt="Stoic Daily app store banner" loading="lazy"></div>
