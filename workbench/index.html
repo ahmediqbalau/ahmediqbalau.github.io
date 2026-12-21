@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Workbench demo</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b2526">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<script>try{let t=localStorage.getItem("wbd-theme");if(t==="surprise")t=["pine","midnight","ember","plum","cosmic","aurora","truck","terminal"][Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5)%8];if(t&&t!=="pine")document.documentElement.dataset.theme=t;if(localStorage.getItem("wbd-calm")==="1")document.documentElement.setAttribute("data-calm","")}catch(e){}</script>
+<meta name="description" content="Workbench demo: a project tracker for people with a lot on the go. It picks what to work on from how you feel right now, and nothing is ever overdue. Sample data, saved only in your browser.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
+<style>
+/* One fixed night palette in both themes: deep pine ground, fire for hot, gold for simmering, ice for parked. */
+:root{color-scheme:dark;--bg:#0b2526;--p2:#113436;--p3:#184447;--line:#28595c;--ink:#fdf3e1;--mute:#9dbdb8;--dark:#0a1516;--deep:#071b1c;--fire:#ff4d2e;--gold:#ffb000;--ice:#9fd8d0;--f1:#ff7a3d;--f2:#ffc24a;--flame:.45}
+/* themes change the ground only; fire, water, earth and love keep their colours in every one */
+:root[data-theme=midnight]{--bg:#0e1230;--p2:#171c44;--p3:#212858;--line:#3a4285;--ink:#f3f1ff;--mute:#a9aede;--dark:#0a0c1e;--deep:#080a1c;--ice:#b7c4ff}
+:root[data-theme=ember]{--bg:#1d1513;--p2:#2b1e1a;--p3:#3b2a24;--line:#5e4237;--ink:#fff2e2;--mute:#cdae9e;--dark:#150e0c;--deep:#130c0a;--ice:#e6cdb8}
+:root[data-theme=plum]{--bg:#25101f;--p2:#361931;--p3:#482241;--line:#6e3763;--ink:#ffeef7;--mute:#d6a9c6;--dark:#180a14;--deep:#170912;--ice:#e7bfe0}
+:root[data-theme=cosmic]{--bg:#07061a;--p2:#110f2e;--p3:#1b1844;--line:#38337f;--ink:#f4f0ff;--mute:#aaa6dc;--dark:#05040f;--deep:#030210;--ice:#b9b2ff}
+:root[data-theme=aurora]{--bg:#06171c;--p2:#0c252c;--p3:#12343d;--line:#23525c;--ink:#eefcf7;--mute:#9cc7c0;--dark:#04100f;--deep:#020c12;--ice:#a6f0d6}
+:root[data-theme=truck]{--bg:#1a0b1e;--p2:#2a1030;--p3:#3a1741;--line:#7a2a6a;--ink:#fff6d8;--mute:#e3b7c8;--dark:#12060f;--deep:#12051a;--ice:#35d0c0;--gold:#ffd000;--fire:#ff3b2f}
+:root[data-theme=terminal]{--bg:#050b06;--p2:#0a150c;--p3:#0f2013;--line:#1f5a2c;--ink:#d6ffd9;--mute:#74c482;--dark:#020603;--deep:#010402;--ice:#8dffa0}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;transition:background-color .45s;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:700;line-height:1.08;margin:0;letter-spacing:-.01em}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+input[type=text],input[type=date],select,textarea{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:9px 12px;min-height:44px}
+::placeholder{color:var(--mute);opacity:1}
+.btn{border:0;border-radius:10px;padding:10px 16px;min-height:44px;background:var(--fire);color:var(--dark);font-weight:700}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:500}
+.msg{font-size:14px;color:var(--mute)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none;background:var(--ice);opacity:.7}
+.dot.hot{background:var(--fire);opacity:1;box-shadow:0 0 8px 2px rgba(255,77,46,.6)}
+.dot.simmer{background:var(--gold);opacity:1}
+.dot.el-fire{background:#ff4d2e;opacity:1}.dot.el-water{background:#2a9bff;opacity:1}.dot.el-earth{background:#6fbf3f;opacity:1}.dot.el-love{background:#ff3d8b;opacity:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+/* each mode gives the fire its own colour and size */
+.hero[data-mode=build]{--flame:1.15}.hero[data-mode=play]{--flame:1}.hero[data-mode=steady]{--flame:.75}.hero[data-mode=finish]{--flame:.58}.hero[data-mode=easy]{--flame:.5}.hero[data-mode=small]{--flame:.24}
+/* the mode sets how big the scene is; the element sets what it is made of */
+.hero[data-el=fire]{--f1:#ff4a24;--f2:#ffc24a}
+.hero[data-el=water]{--f1:#1f8fff;--f2:#8fe6ff}
+.hero[data-el=earth]{--f1:#4f8a3a;--f2:#b9cf5e}
+.hero[data-el=love]{--f1:#ff3d8b;--f2:#ffb8d6}
+/* a second element recolours the first: fire and love is pink flames */
+.hero[data-el2=fire]{--f1:#ff4a24}.hero[data-el2=water]{--f1:#1f8fff}.hero[data-el2=earth]{--f1:#4f8a3a}.hero[data-el2=love]{--f1:#ff3d8b}
+.hero{position:relative;overflow:hidden;background:radial-gradient(115% calc(34% + 46% * var(--flame)) at 50% 100%,color-mix(in srgb,var(--f1) 42%,transparent),transparent 76%),linear-gradient(var(--deep),var(--bg))}
+.head{position:relative;z-index:1;display:grid;gap:18px;grid-template-columns:minmax(0,1fr);padding-top:22px}
+@media(min-width:860px){.head{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);align-items:start}}
+.hero h1{font-size:clamp(38px,10vw,60px)}
+@media(min-width:860px){.hero h1{font-size:clamp(40px,4.6vw,64px)}}
+.date{color:var(--mute);margin:6px 0 0}
+.mom{margin-top:16px;display:flex;gap:12px;align-items:center}
+.mom svg{width:46px;height:58px;flex:none;transform-origin:50% 100%;transition:transform .6s}
+.mom b{font:700 46px/1 Fraunces,Georgia,serif}
+.mom span{display:block;font-weight:700}
+.mom small{display:block;color:var(--mute);font-size:14px}
+.mom small:empty,.ci .msg:empty{display:none}
+.mode{background:color-mix(in srgb,var(--p2) 82%,transparent);border:1px solid var(--line);border-radius:16px;padding:16px}
+.mode h2{font-size:32px;margin-bottom:6px;color:var(--f2);transition:color .6s}
+.mode>p{margin:0 0 12px;color:var(--ink);opacity:.9}
+.sugg{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px}
+.sugg button{width:100%;display:flex;gap:10px;align-items:center;text-align:left;background:var(--p3);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+.sugg button:hover{border-color:var(--f2)}
+.sugg li{display:flex;gap:6px}
+.sugg button.later{width:auto;flex:none;color:var(--mute);padding:0 13px}
+.sugg button.later svg{width:18px;height:18px;display:block}
+.go{display:flex;flex-wrap:wrap;gap:8px}
+#planMsg{margin:10px 0 0}#planMsg:empty{display:none}
+.dots label{font-size:13px;font-weight:700}
+.sugg b{font-weight:700;display:block}
+.sugg small{display:block;color:var(--mute);font-size:14px}
+.pick{display:flex;gap:14px;align-items:flex-start;background:var(--ink);color:var(--dark);border-radius:12px;padding:14px;margin-bottom:12px}
+.pick>div{flex:1}
+.ptitle{font:700 26px/1.15 Fraunces,Georgia,serif;display:block;margin-top:2px;padding:0;border:0;background:none;color:var(--dark);text-align:left}
+.pick p{margin:6px 0 0}
+.pick .why{color:#4b5a59;font-size:14px}
+.pick .tip{color:#0b4f52;font-weight:500}
+.pick .clock{color:#b5270f;font-weight:700}
+.pick .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pick .btn.ghost{color:var(--dark);border-color:#c9c1b0}
+.ring{width:76px;height:76px;flex:none}
+.ring circle{fill:none;stroke-width:6}
+.ring .rt{stroke:#e6dcc8}
+.ring .rf{stroke:var(--fire);stroke-linecap:round;transition:stroke-dashoffset 1s linear}
+.ring text{font:700 15px "DM Sans",system-ui,sans-serif;fill:var(--dark)}
+#pickBtn{background:var(--f2);transition:background .6s}
+#brutalBtn{margin-left:auto}
+#brutalBtn[aria-pressed=true]{border-color:var(--fire);color:#ff9d8a;font-weight:700}
+.brutal{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
+.brutal li>*{display:block;width:100%;text-align:left;border:0;border-left:3px solid var(--fire);border-radius:0 8px 8px 0;background:color-mix(in srgb,var(--deep) 62%,transparent);color:var(--ink);padding:9px 12px;font-size:15px;line-height:1.4}
+.brutal button{min-height:44px}
+.brutal button:hover{background:color-mix(in srgb,var(--deep) 92%,transparent)}
+
+.ci{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:end;padding:20px 0 0}
+.ci fieldset.wide{flex:1 1 100%}
+.ci legend b{color:var(--ink);font-weight:700;margin-left:6px}
+/* how much you want to move: a meter you drag */
+.meter{-webkit-appearance:none;appearance:none;display:block;width:min(318px,100%);height:16px;margin:6px 0;border-radius:999px;border:1px solid var(--line);background:linear-gradient(90deg,var(--f1) var(--v,50%),color-mix(in srgb,var(--p2) 80%,transparent) var(--v,50%));cursor:pointer}
+.meter::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:var(--ink);border:4px solid var(--f1);box-shadow:0 0 14px color-mix(in srgb,var(--f1) 60%,transparent)}
+.meter::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--ink);border:4px solid var(--f1)}
+.ci fieldset{border:0;margin:0;padding:0}
+.ci legend{font-size:14px;color:var(--mute);margin-bottom:6px;padding:0}
+.dots{display:flex;gap:6px}
+.dots input{position:absolute;opacity:0;width:1px;height:1px}
+.dots label{width:48px;height:48px;border:1px solid var(--line);border-radius:12px;display:grid;place-items:center;cursor:pointer;color:var(--mute);background:color-mix(in srgb,var(--p2) 70%,transparent)}
+.dots label:hover{color:var(--ink);border-color:var(--mute)}
+.dots svg{width:32px;height:32px}
+.dots input:checked+label{background:var(--f1);border-color:var(--f1);color:var(--dark);box-shadow:0 0 16px 2px color-mix(in srgb,var(--f1) 55%,transparent)}
+.dots input:focus-visible+label{outline:2px solid var(--ink);outline-offset:2px}
+#vibefire:checked+label{background:#ff4a24;border-color:#ff4a24;box-shadow:0 0 16px 2px rgba(255,74,36,.55)}
+#vibewater:checked+label{background:#1f8fff;border-color:#1f8fff;box-shadow:0 0 16px 2px rgba(31,143,255,.55)}
+#vibeearth:checked+label{background:#5fae36;border-color:#5fae36;box-shadow:0 0 16px 2px rgba(95,174,54,.55)}
+#vibelove:checked+label{background:#ff3d8b;border-color:#ff3d8b;box-shadow:0 0 16px 2px rgba(255,61,139,.55)}
+.ci .msg{flex:1 1 100%}
+
+/* the fire: every project is an ember, placed by heat */
+.fire{position:relative;height:250px;margin-top:8px}
+.flames{position:absolute;left:-2%;bottom:0;width:104%;height:150px;transform:scaleY(calc(var(--flame) * var(--boost,1)));transform-origin:50% 100%;transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+.fl{transform-box:fill-box;transform-origin:50% 100%;transition:fill .9s}
+.fl.a{fill:var(--f1);opacity:.45;animation:flick 2.3s ease-in-out infinite alternate}
+.fl.b{fill:var(--f1);opacity:.92;animation:flick 1.7s ease-in-out -.6s infinite alternate}
+.fl.c{fill:var(--f2);animation:flick 1.3s ease-in-out -.3s infinite alternate}
+.hero[data-el=water] .fl{animation-name:sway;animation-duration:calc(5s / var(--speed,1))}
+.hero[data-el=earth] .fl{animation:none}
+.hero[data-el=love] .fl{animation-name:breathe;animation-duration:calc(3.2s / var(--speed,1))}
+@keyframes sway{0%{transform:translateX(-2.5%) scaleY(.94)}100%{transform:translateX(2.5%) scaleY(1.05)}}
+@keyframes breathe{0%{transform:scale(1,.94)}100%{transform:scale(1.01,1.06)}}
+.hero[data-el=water] .sfx i{width:7px;height:7px;background:none;border:1px solid var(--f2)}
+.hero[data-el=earth] .sfx i{width:8px;height:4px;border-radius:70% 0}
+.hero[data-el=love] .sfx i{width:10px;height:10px;border-radius:0;clip-path:path("M5 9.5C-3 3.5 1.5-1.5 5 2.5 8.5-1.5 13 3.5 5 9.5Z")}
+.hero[data-el2=fire] .sfx i:nth-child(even){width:3px;height:3px;border:0;border-radius:50%;clip-path:none;background:var(--f2)}
+.hero[data-el2=water] .sfx i:nth-child(even){width:7px;height:7px;border-radius:50%;clip-path:none;background:none;border:1px solid var(--f2)}
+.hero[data-el2=earth] .sfx i:nth-child(even){width:8px;height:4px;border:0;border-radius:70% 0;clip-path:none;background:var(--f2)}
+.hero[data-el2=love] .sfx i:nth-child(even){width:10px;height:10px;border:0;border-radius:0;background:var(--f2);clip-path:path("M5 9.5C-3 3.5 1.5-1.5 5 2.5 8.5-1.5 13 3.5 5 9.5Z")}
+@keyframes flick{0%{transform:scale(1,.86) skewX(-5deg)}50%{transform:scale(1.02,1.1) skewX(3.5deg)}100%{transform:scale(.98,.95) skewX(-2deg)}}
+/* drive sets how fast everything moves */
+.fl.a{animation-duration:calc(2.3s / var(--speed,1))}.fl.b{animation-duration:calc(1.7s / var(--speed,1))}.fl.c{animation-duration:calc(1.3s / var(--speed,1))}
+.burst .flames{transform:scaleY(calc(var(--flame) + .45))}
+.zone{position:absolute;left:12px;font-size:12px;color:var(--mute)}
+.sfx{position:absolute;inset:0;pointer-events:none}
+.sfx i{position:absolute;bottom:30px;width:3px;height:3px;border-radius:50%;background:var(--f2);opacity:0;animation:rise calc(5s / (var(--flame) + .4) / var(--speed,1)) linear var(--d) infinite}
+.hero.burst .flames{transform:scaleY(calc(var(--flame) + .45))}
+.hero.burst .sfx i{animation-duration:.9s;width:5px;height:5px}
+@keyframes rise{0%{transform:translate(0,0);opacity:0}12%{opacity:.9}100%{transform:translate(var(--x),-520px);opacity:0}}
+.ember{--c1:#ff4d2e;--c2:#ffc24a;position:absolute;width:14px;height:14px;margin:-7px;padding:0;border:0;border-radius:50%;background:color-mix(in srgb,var(--c1) 40%,var(--line));animation:bob 4s ease-in-out var(--d) infinite alternate}
+.ember::after{content:"";position:absolute;inset:-9px}
+.ember.e-water{--c1:#2a9bff;--c2:#a8ecff}.ember.e-earth{--c1:#5fae36;--c2:#e2f29a}.ember.e-love{--c1:#ff3d8b;--c2:#ffc8de}
+.ember.parked{animation:none;opacity:.8}
+.ember.simmer{width:18px;height:18px;margin:-9px;background:radial-gradient(var(--c2),var(--c1) 72%);box-shadow:0 0 12px 3px color-mix(in srgb,var(--c1) 45%,transparent)}
+.ember.hot{width:26px;height:26px;margin:-13px;background:radial-gradient(#fff,var(--c2) 32%,var(--c1) 76%);box-shadow:0 0 20px 7px color-mix(in srgb,var(--c1) 60%,transparent)}
+.ember.rest{opacity:.3}
+.ember.top{outline:2px solid var(--ink);outline-offset:3px}
+.ember.cur{outline:3px solid var(--ink);outline-offset:5px;transform:scale(1.3)}
+.ember.soon::before{content:"";position:absolute;inset:-8px;border-radius:50%;border:2px solid var(--ink);animation:ping 1.6s ease-out infinite}
+@keyframes bob{to{translate:0 -7px}}
+@keyframes ping{0%{transform:scale(.6);opacity:.9}100%{transform:scale(1.6);opacity:0}}
+.lab{max-width:160px;position:absolute;top:calc(100% + 5px);left:50%;transform:translateX(-50%);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;line-height:1.3;color:var(--ink);background:color-mix(in srgb,var(--deep) 80%,transparent);padding:1px 6px;border-radius:6px;pointer-events:none}
+</style>
+<style>
+/* scene themes: each paints its own sky behind the check-in; the fire and the embers sit in front of it */
+.sky{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.sky::before,.sky::after{content:"";position:absolute;inset:0}
+.sky i{display:none}
+/* cosmic: nebula, two layers of stars that twinkle out of step, and a shooting star now and then */
+[data-theme=cosmic] .sky{background:radial-gradient(55% 48% at 80% 16%,rgba(190,70,255,.3),transparent 70%),radial-gradient(48% 42% at 16% 34%,rgba(40,160,255,.2),transparent 70%),radial-gradient(40% 34% at 56% 58%,rgba(255,90,170,.13),transparent 70%)}
+[data-theme=cosmic] .sky::before{background-image:radial-gradient(1.2px 1.2px at 22px 34px,#fff,transparent),radial-gradient(1px 1px at 96px 142px,#fff,transparent),radial-gradient(1.6px 1.6px at 168px 62px,#cfe6ff,transparent),radial-gradient(1px 1px at 204px 188px,#fff,transparent),radial-gradient(1px 1px at 58px 208px,#ffd9f4,transparent),radial-gradient(1.3px 1.3px at 132px 14px,#fff,transparent);background-size:230px 230px;animation:twinkle 4.6s ease-in-out infinite alternate}
+[data-theme=cosmic] .sky::after{background-image:radial-gradient(1px 1px at 40px 300px,#fff,transparent),radial-gradient(2px 2px at 260px 90px,#fff,transparent),radial-gradient(1px 1px at 330px 250px,#bcd4ff,transparent),radial-gradient(1.4px 1.4px at 150px 180px,#fff,transparent);background-size:370px 370px;animation:twinkle 3.1s ease-in-out -1.5s infinite alternate}
+[data-theme=cosmic] .sky i{display:block;position:absolute;top:9%;left:62%;width:130px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#fff);opacity:0;rotate:-24deg;animation:shoot 11s ease-in 3s infinite}
+[data-theme=cosmic] body{background-image:radial-gradient(1px 1px at 60px 80px,rgba(255,255,255,.45),transparent),radial-gradient(1px 1px at 210px 190px,rgba(255,255,255,.35),transparent),radial-gradient(1.4px 1.4px at 140px 300px,rgba(190,200,255,.4),transparent);background-size:340px 340px}
+@keyframes twinkle{from{opacity:.35}to{opacity:1}}
+@keyframes shoot{0%{opacity:0;translate:0 0}2%{opacity:1}9%{opacity:0;translate:-340px 150px}100%{opacity:0;translate:-340px 150px}}
+/* aurora: slow ribbons of light over a few faint stars */
+[data-theme=aurora] .sky::before{inset:-25% -12% 38% -12%;background:radial-gradient(42% 60% at 22% 45%,rgba(60,255,170,.34),transparent 70%),radial-gradient(40% 55% at 56% 32%,rgba(60,200,255,.27),transparent 70%),radial-gradient(36% 60% at 86% 48%,rgba(170,110,255,.3),transparent 70%);filter:blur(26px);animation:ribbons 15s ease-in-out infinite alternate}
+[data-theme=aurora] .sky::after{background-image:radial-gradient(1px 1px at 70px 50px,rgba(255,255,255,.7),transparent),radial-gradient(1px 1px at 240px 160px,rgba(255,255,255,.5),transparent),radial-gradient(1.3px 1.3px at 160px 250px,rgba(255,255,255,.6),transparent);background-size:310px 310px}
+@keyframes ribbons{from{transform:translateX(-5%) skewX(-8deg)}to{transform:translateX(5%) skewX(7deg) scaleY(1.18)}}
+/* truck art: a painted band with scallops across the top, a faint diamond ground, a framed panel */
+[data-theme=truck] .sky{background:conic-gradient(from 45deg,rgba(255,208,0,.055) 25%,transparent 0 50%,rgba(255,46,136,.06) 0 75%,transparent 0) 0 0/40px 40px}
+[data-theme=truck] .sky::before{bottom:auto;height:30px;background:radial-gradient(circle at 12px 0,#ff2e88 9px,transparent 10px) 0 14px/24px 16px repeat-x,repeating-linear-gradient(90deg,#ffd000 0 18px,#19c37d 18px 36px,#1e9bff 36px 54px,#ff3b2f 54px 72px) 0 0/100% 14px no-repeat}
+[data-theme=truck] .head{padding-top:46px}
+[data-theme=truck] .mode{border:2px solid #ffd000;outline:2px solid #ff2e88;outline-offset:3px}
+[data-theme=truck] .col h2{border-bottom:4px solid #ff2e88}
+[data-theme=truck] .sparks button{border-color:#ff2e88}
+/* terminal: phosphor green on black, scanlines, a prompt and a blinking cursor */
+[data-theme=terminal] .sky::after{background:repeating-linear-gradient(0deg,rgba(0,0,0,.3) 0 1px,transparent 1px 3px)}
+[data-theme=terminal] h1,[data-theme=terminal] h2,[data-theme=terminal] h3,[data-theme=terminal] .ptitle,[data-theme=terminal] .mom b{font-family:ui-monospace,"Cascadia Code",Consolas,Menlo,monospace;letter-spacing:0}
+[data-theme=terminal] .hero h1{font-size:clamp(26px,3.3vw,40px);text-shadow:0 0 14px rgba(90,255,130,.55)}
+[data-theme=terminal] .hero h1::before{content:"C:\\> ";color:var(--mute)}
+[data-theme=terminal] .hero h1::after{content:"_";animation:blink 1.1s steps(1) infinite}
+[data-theme=terminal] .mode h2{font-size:26px}
+[data-theme=terminal] .ptitle{font-size:22px}
+@keyframes blink{50%{opacity:0}}
+</style>
+<div class="demobar"><div class="wrap"><span id="demoText">Demo with made-up projects. Whatever you change is saved in this browser only.</span><span class="demobtns"><button type="button" id="demoFresh">Start with my own projects</button><button type="button" id="demoReset">Reset the demo</button><a href="../">Ahmed Iqbal's portfolio</a></span></div></div>
+<header class="hero" id="hero" data-mode="idle" data-el="fire" data-el2=""><div class="sky" aria-hidden="true"><b class="bg" id="bg"></b><i></i></div>
+<div class="wrap head">
+<div><h1>Workbench</h1><p class="date" id="today"></p>
+<div class="mom" title="A move is 1, a spark is 1, a finish is 5."><svg id="momFlame" viewBox="0 0 24 28" aria-hidden="true"><path d="M12 2c.5 4-3.5 6-3.5 10 0 1 .4 2 1 2.7C7.3 14 6 12 6 10c-2 2-3 4.5-3 7a9 9 0 0 0 18 0c0-6-5-9-9-15z" fill="#ff4d2e"/><path d="M12 14c0 3-3.5 4-3.5 7.5a3.5 3.5 0 0 0 7 0c0-3-2.5-4.5-3.5-7.5z" fill="#ffc24a"/></svg><b id="momNum">0</b><div><span>Momentum</span><small id="momText"></small></div></div>
+<form id="ciForm" class="ci">
+<fieldset><legend>Mood</legend><div class="dots" id="moodDots"></div></fieldset>
+<fieldset><legend>Energy</legend><div class="dots" id="energyDots"></div></fieldset>
+<fieldset class="wide"><legend>Want to move<b id="driveWord"></b></legend><input type="range" class="meter" id="drive" min="0" max="100" step="5" value="50" aria-label="How much you want to move right now"><small class="dnote" id="driveNote"></small></fieldset>
+<fieldset><legend>Feels like</legend><div class="dots" id="vibeDots"></div></fieldset>
+<span class="msg" id="ciMsg"></span>
+</form></div>
+<section class="mode" aria-live="polite"><h2 id="modeTitle">Loading your projects</h2><p id="modeText">One moment.</p><div id="pickBox" hidden></div><ul class="sugg" id="sugg"></ul><div class="go"><button class="btn" id="pickBtn" type="button" hidden>Pick one for me</button><button class="btn ghost" id="moreBtn" type="button" hidden>Show me others</button><button class="btn ghost" id="freshBtn" type="button" hidden>Update my picks</button><button class="btn ghost" id="brutalBtn" type="button" aria-pressed="false" title="Brutal mode: blunt facts from your own data" hidden>Brutal: off</button></div><p class="msg" id="planMsg"></p><ul class="brutal" id="brutal" aria-label="Straight talk" hidden></ul></section>
+</div>
+<div class="sfx" id="sfx" aria-hidden="true"></div>
+<div class="fire" id="fire">
+<svg class="flames" id="flames" viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true"></svg>
+<span class="zone" style="top:5%">Parked</span><span class="zone" style="top:33%">Simmering</span><span class="zone" style="top:64%">Hot</span>
+<div id="embers"></div>
+</div>
+</header>
+
+<style>
+.week{font-size:14px;color:var(--mute);margin:14px 0 0}
+.spark{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 0 0}
+#sparkIn{flex:1 1 220px;border:1px dashed var(--gold)}
+.spark .btn{background:var(--gold)}
+.sparks{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 0 0;font-size:14px;color:var(--mute)}
+.sparks button{border:1px dashed var(--gold);background:transparent;border-radius:999px;padding:6px 12px;min-height:38px;font-size:14px;color:var(--ink)}
+.sparks button::before{content:"";display:inline-block;width:8px;height:8px;margin-right:7px;background:var(--gold);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
+.sparks button[aria-pressed=true]{background:var(--gold);color:var(--dark);border-style:solid;font-weight:700}
+.sparks button[aria-pressed=true]::before{background:var(--dark)}
+.sparks button.drag{background:var(--p3);border-style:solid;box-shadow:0 8px 24px rgba(0,0,0,.5);cursor:grabbing}
+.tray{margin-top:10px;background:var(--p2);border:1px solid var(--gold);border-radius:12px;padding:12px 14px}
+.tray b{display:block;font-size:17px}
+.tray small{display:block;color:var(--mute);font-size:14px;margin-top:2px}
+.tray .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.tray .btn{background:var(--gold)}
+.tray .btn.ghost{background:transparent}
+#trayDrop{color:#ff9d8a}
+.tray .msg{margin:8px 0 0}.tray .msg:empty{display:none}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:16px 0 10px}
+.tabs{display:flex;gap:4px}
+.tabs a{padding:10px 14px;border-radius:10px;text-decoration:none;color:var(--ink);min-height:44px;display:inline-flex;align-items:center;font-weight:500}
+.tabs a[aria-current=page]{background:var(--ink);color:var(--dark)}
+#q{flex:1 1 180px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;padding-bottom:14px}
+.chips button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:6px 12px;min-height:38px;font-size:14px}
+.chips button[aria-pressed=true]{background:var(--ice);border-color:var(--ice);color:var(--dark);font-weight:700}
+.note{color:#ffb3a3;padding:4px 0 14px}
+.board{display:grid;gap:18px;grid-template-columns:minmax(0,1fr);padding-bottom:28px}
+@media(min-width:760px){.board{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.col h2{font-size:21px;display:flex;justify-content:space-between;align-items:baseline;border-radius:10px;padding:9px 12px;margin-bottom:8px;background:var(--ice);color:var(--dark)}
+.col h2 span{font:500 14px "DM Sans",system-ui,sans-serif}
+.col.hot h2{background:var(--fire)}
+.col.sim h2{background:var(--gold)}
+.hint{font-size:14px;color:var(--mute);margin:0 0 10px}
+.card{display:block;width:100%;text-align:left;background:var(--p2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;color:var(--ink)}
+.card:hover{border-color:var(--mute);background:var(--p3)}
+.card h3{font:700 17px/1.25 "DM Sans",system-ui,sans-serif;letter-spacing:0;margin-bottom:4px;display:flex;gap:9px;align-items:center}
+.meta{font-size:13px;color:var(--mute);margin:0}
+.card .tags{margin-top:8px}
+.nx{font-size:15px;margin:8px 0 0}
+.nx.none,.nx.pr{color:var(--mute);font-style:italic}
+.nx.bl{color:#ff9d8a}
+.tags{display:flex;flex-wrap:wrap;gap:6px;font-size:13px;color:var(--mute);align-items:center}
+.tag{border-radius:6px;padding:0 7px;border:1px solid var(--line)}
+.tag.red{color:#ff9d8a;border-color:#ff9d8a}
+.tag.blue{color:var(--gold);border-color:var(--gold)}
+.tag.el-fire{color:#ff9d8a;border-color:#ff9d8a}.tag.el-water{color:#8fd3ff;border-color:#8fd3ff}.tag.el-earth{color:#b9e07f;border-color:#b9e07f}.tag.el-love{color:#ff9cc6;border-color:#ff9cc6}
+.empty{color:var(--mute);font-size:15px;padding:6px 0}
+.money{padding-bottom:28px}
+.money .grid{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:760px){.money .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.mrow{display:flex;gap:8px;align-items:stretch}
+.mrow .card{margin:0;flex:1}
+.grip{flex:none;width:44px;border:1px solid var(--line);border-radius:12px;background:var(--p2);color:var(--mute);display:grid;place-items:center;cursor:grab;touch-action:none}
+.grip:hover{color:var(--ink);border-color:var(--mute)}
+.grip svg{width:18px;height:18px}
+.mrow.drag{position:relative;z-index:2}
+.mrow.drag .card,.mrow.drag .grip{border-color:var(--gold);background:var(--p3);box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.mrow.drag .grip{cursor:grabbing;color:var(--gold)}
+body.sorting{user-select:none;-webkit-user-select:none}
+#mMsg{margin:0 0 10px}#mMsg:empty{display:none}
+.money h2{font-size:22px;margin-bottom:4px}
+.done{padding-bottom:18px}
+.look{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;color:var(--mute)}
+.look>span{margin-right:4px}
+.look input{position:absolute;opacity:0;width:1px;height:1px}
+.look label{display:inline-flex;gap:8px;align-items:center;min-height:44px;padding:6px 14px 6px 9px;border:1px solid var(--line);border-radius:999px;cursor:pointer;color:var(--ink)}
+.look label i{width:22px;height:22px;border-radius:50%;border:1px solid rgba(255,255,255,.4)}
+.look input:checked+label{border-color:var(--ink);font-weight:700}
+.look input:focus-visible+label{outline:2px solid var(--ink);outline-offset:2px}
+.dnote{display:block;font-size:14px;color:var(--mute);min-height:21px}
+.demobar{background:var(--dark);border-bottom:1px solid var(--line);font-size:14px;color:var(--mute);position:relative;z-index:3}
+.demobar .wrap{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding-top:8px;padding-bottom:8px}
+.demobtns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.demobar button,.demobar a{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:6px 14px;min-height:38px;font-size:14px;text-decoration:none;display:inline-flex;align-items:center}
+.demobar button:hover,.demobar a:hover{border-color:var(--mute)}
+.usage{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-bottom:48px}
+.usage textarea{flex:1 1 100%;font-size:14px}
+.usage small{flex:1 1 100%;font-size:14px;color:var(--mute)}
+.opts{padding-bottom:16px}
+/* settings row */
+.opts{padding-bottom:44px}
+.look{padding-bottom:12px}
+.opt{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:6px 14px;min-height:44px;font-size:14px}
+.opt[aria-pressed=true]{border-color:var(--ink);font-weight:700}
+.opts small{flex:1 1 100%;font-size:14px;color:var(--mute)}.opts small:empty{display:none}
+/* calm mode: nothing moves, nothing glows, no floating bits. Same switch the system's reduced-motion setting flips. */
+[data-calm] *,[data-calm] *::before,[data-calm] *::after{animation:none!important;transition:none!important}
+[data-calm] .sfx,[data-calm] .sky i{display:none}
+[data-calm] .ember.hot,[data-calm] .ember.simmer,[data-calm] .dots input:checked+label{box-shadow:none}
+/* painted backdrops sit under the scene and only add light, so text keeps its contrast */
+.sky .bg{position:absolute;inset:0;background:center bottom/cover no-repeat;mix-blend-mode:screen;opacity:0;transition:opacity .7s;-webkit-mask-image:linear-gradient(#000 88%,transparent);mask-image:linear-gradient(#000 88%,transparent)}
+.sky .bg.on{opacity:1}
+/* steps */
+.steps{border:1px solid var(--line);border-radius:10px;margin:0;padding:10px 12px}
+.steps legend{font-size:14px;color:var(--mute);padding:0 4px}
+#stepList{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#stepList li{display:flex;gap:8px;align-items:center}
+#stepList input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--fire)}
+#stepList input[type=text]{flex:1;min-height:40px;padding:6px 10px}
+#stepList button{flex:none;width:40px;height:40px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--mute);font-size:20px;line-height:1}
+.stepadd{display:flex;gap:8px;margin-top:8px}
+.stepadd input{flex:1}
+.pick .linkbtn{background:none;border:0;padding:0;color:#0b4f52;font-weight:500;text-decoration:underline;text-underline-offset:3px;min-height:32px}
+
+/* Motion. One arrival (embers rise out of the fire), then only movement that answers something you did. */
+body.intro .flames{animation:flamesIn 1.1s cubic-bezier(.2,.8,.2,1) both}
+body.intro .ember{animation:emberIn .9s cubic-bezier(.2,.9,.3,1) var(--i,0ms) both}
+@keyframes flamesIn{from{transform:scaleY(0)}}
+@keyframes emberIn{from{translate:0 150px;scale:.2;opacity:0}}
+@keyframes pop{0%{scale:.84}60%{scale:1.12}}
+@keyframes rowIn{from{opacity:0;translate:-14px 0}}
+@keyframes riseIn{from{opacity:0;translate:0 12px;scale:.98}}
+@keyframes dropIn{from{opacity:0;translate:0 -8px}}
+@keyframes bump{35%{scale:1.3;color:var(--f2)}}
+@keyframes flare{40%{scale:1.35}}
+@keyframes beat{50%{scale:1.06}}
+@keyframes fade{from{opacity:0}}
+.dots input:checked+label{animation:pop .3s}
+.sugg li,.brutal li{animation:rowIn .3s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--n,0) * 60ms)}
+.mode h2.swap{animation:riseIn .35s cubic-bezier(.2,.8,.2,1)}
+.pick.enter{animation:riseIn .4s cubic-bezier(.2,.9,.2,1)}
+.ring.run{animation:beat 2s ease-in-out infinite}
+.mom b{display:inline-block}
+.mom.win b{animation:bump .6s}
+.mom.win svg{animation:flare .6s}
+.tray{animation:dropIn .25s cubic-bezier(.2,.9,.2,1)}
+.sparks button.new{animation:pop .45s}
+.board,.money{animation:riseIn .28s ease-out}
+dialog[open]{animation:riseIn .22s cubic-bezier(.2,.9,.2,1)}
+dialog[open]::backdrop{animation:fade .22s}
+.btn,.card,.sugg button,.chips button,.sparks button,.dots label,.look label,.grip{transition:scale .12s,border-color .2s,background-color .2s}
+.btn:active,.sugg button:active,.chips button:active,.sparks button:active,.dots label:active,.look label:active{scale:.95}
+.card:active{scale:.985}
+.mrow{transition:scale .15s}
+.mrow.drag{scale:1.02}
+.done summary{cursor:pointer;color:var(--mute);min-height:44px;display:flex;align-items:center}
+.done .grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+</style>
+<main class="wrap" id="main">
+<p class="week" id="week" hidden></p>
+<form class="spark" id="sparkForm"><input type="text" id="sparkIn" placeholder="New idea? Capture the spark and carry on" aria-label="Capture a new idea"><button class="btn" type="submit">Capture</button><span class="msg" id="sparkMsg"></span></form>
+<div class="sparks" id="sparks" hidden></div>
+<div class="tray" id="tray" hidden></div>
+<div class="bar"><nav class="tabs" aria-label="Views"><a href="#board" id="tBoard">Board</a><a href="#money" id="tMoney">Money lane</a></nav><input type="text" id="q" placeholder="Search projects" aria-label="Search projects"><button class="btn" id="addBtn" type="button">Add project</button></div>
+<div class="chips" id="chips"></div>
+<div class="note" id="note" hidden></div>
+<section class="board" id="board">
+<div class="col hot"><h2>Hot <span id="nHot"></span></h2><div id="cHot"></div></div>
+<div class="col sim"><h2>Simmering <span id="nSim"></span></h2><div id="cSim"></div></div>
+<div class="col"><h2>Parked <span id="nPark"></span></h2><div id="cPark"></div></div>
+</section>
+<section class="money" id="money" hidden><h2>Money lane</h2><p class="hint" id="mHint"></p><p class="msg" id="mMsg" aria-live="polite"></p><div class="grid" id="mList"></div></section>
+<details class="done"><summary id="doneSum">Done</summary><div class="grid" id="doneList"></div></details>
+</main>
+<div class="wrap look" id="themes" role="radiogroup" aria-label="Theme"><span>Theme</span></div>
+<div class="wrap look opts" id="opts"><span>Settings</span><button type="button" class="opt" id="optCalm" aria-pressed="false">Calm mode: off</button><button type="button" class="opt" id="optBg" aria-pressed="true">Backdrops: on</button><button type="button" class="opt" id="optSound" aria-pressed="false">Timer sound: off</button><small id="optNote"></small></div>
+<div class="wrap usage"><button type="button" class="btn ghost" id="usageBtn">Copy my usage summary</button><span class="msg" id="usageMsg">A few counts for testers to send back. No project names.</span><textarea id="usageOut" rows="3" readonly hidden aria-label="Usage summary"></textarea><small>On a phone, use your browser's Add to Home Screen and Workbench opens like an app, even offline.</small></div>
+
+<style>
+dialog{border:1px solid var(--line);border-radius:16px;padding:0;width:min(560px,calc(100% - 24px));max-height:calc(100% - 24px);background:var(--p2);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+dialog::backdrop{background:rgba(4,12,13,.7)}
+#pf{padding:18px;display:grid;gap:12px}
+#pf h2{font-size:26px;color:var(--f2)}
+#pf>label,.row2 label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+#pf input[type=text],#pf input[type=date],#pf select,#pf textarea{width:100%}
+.row2{display:grid;gap:12px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.checks{display:flex;flex-wrap:wrap;gap:4px 18px}
+.checks label{display:flex;gap:8px;align-items:center;font-size:15px;min-height:44px}
+.checks input{width:20px;height:20px;accent-color:var(--fire)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
+.acts div{display:flex;flex-wrap:wrap;gap:8px}
+#fDel{color:#ff9d8a}
+</style>
+<dialog id="dlg"><form id="pf">
+<h2 id="dlgTitle">Project</h2>
+<label>Name<input type="text" id="fName" required></label>
+<div class="row2"><label>Area<select id="fArea"></select></label><label>Heat<select id="fHeat"><option value="hot">Hot</option><option value="simmer">Simmering</option><option value="parked">Parked</option><option value="spark">Spark (just an idea)</option><option value="done">Done</option></select></label></div>
+<label>Next action<input type="text" id="fNext" placeholder="One clear next step"></label>
+<fieldset class="steps"><legend>Small steps, for when the next action feels too big</legend><ul id="stepList"></ul><div class="stepadd"><input type="text" id="stepIn" placeholder="A five-minute step" aria-label="Add a small step"><button type="button" class="btn ghost" id="stepAdd">Add step</button></div></fieldset>
+<label>Blocker<input type="text" id="fBlock" placeholder="What's in the way, if anything"></label>
+<div class="row2"><label>Kind of work<select id="fWork"><option value="">Not set</option><option value="auto">Autopilot (video on the side is fine)</option><option value="deep">Needs my head</option></select></label><label>Element<select id="fElem"><option value="">Auto</option><option value="fire">Fire: push and build</option><option value="water">Water: easy and flowing</option><option value="earth">Earth: steady and practical</option><option value="love">Love: done for love</option></select></label></div>
+<label>Fixed date, only if it has a real one<input type="date" id="fDue"></label>
+<label>Pair it with<input type="text" id="fPair" placeholder="Something you enjoy alongside it, like an anime or a playlist"></label>
+<label>Notes<textarea id="fNote" rows="2"></textarea></label>
+<div class="checks"><label><input type="checkbox" id="fFun">Energises me</label><label><input type="checkbox" id="fEarn">Can earn money</label><label><input type="checkbox" id="fAlmost">Almost done</label><label><input type="checkbox" id="fHarvest">Ready to harvest</label><label><input type="checkbox" id="fDay">Daytime only</label></div>
+<div class="acts"><div><button type="button" class="btn ghost" id="fTouch">Worked on it today</button><button type="button" class="btn ghost" id="fDel">Delete</button><button type="button" class="btn ghost" id="fWake" hidden>Bring it back now</button></div><div><button type="button" class="btn ghost" id="fCancel">Cancel</button><button type="submit" class="btn" id="fSave">Save</button></div></div>
+<p class="msg" id="fMsg"></p>
+</form></dialog>
+
+<script>
+{
+const AREAS=["Work","Studio","Apps","Writing","Freelance","Career","Personal","Learning"];
+const HEAT={hot:"Hot",simmer:"Simmering",parked:"Parked",done:"Done",spark:"Spark"};
+const FRESH=3*36e5; // a mood and energy reading counts as "right now" for three hours
+const COOL=14;      // a hot project nobody touched for this many days shows as simmering
+const START=10;     // minutes on the start timer
+const RING=2*Math.PI*27;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const hhmm=t=>new Date(t).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});
+const midnight=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())};
+// whole days since a YYYY-MM-DD date: 0 today, negative for a date still ahead
+const days=s=>{if(!s||!/^\d{4}-\d\d-\d\d$/.test(s))return null;const [y,m,d]=s.split("-").map(Number);return Math.round((midnight()-new Date(y,m-1,d))/864e5)};
+const plural=(n,w)=>n+" "+w+(n===1?"":"s");
+let db=null,projects=[],checkins=[],wins=[],area="All",editing=null,loaded=false,delArmed=false;
+let sel={mood:0,energy:0,drive:0,vibe:[],at:0},lastId=null,lastAt=0,saveT=0,saving=false,again=false,off=0,curEl="";
+let pickOn=false,pickI=0,timer=null,tickT=0,pickNote="",burstT=0,chain=Promise.resolve();
+// brutal mode is remembered in this browser only; a spark tray and a pinned pick are for this visit
+let brutal=false,sparkSel=null,dropArmed=false,pickId=null;
+try{brutal=localStorage.getItem("wbd-brutal")==="1"}catch(e){}
+const say=(id,t)=>{const el=$(id);if(el)el.textContent=t};
+// the money lane keeps the order you drag it into (a rank on each project); unranked ones follow, blocked first
+let drag=null,justDragged=0,order={money:null,spark:null};
+const GRIP='<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="9" cy="6" r="1.8"/><circle cx="15" cy="6" r="1.8"/><circle cx="9" cy="12" r="1.8"/><circle cx="15" cy="12" r="1.8"/><circle cx="9" cy="18" r="1.8"/><circle cx="15" cy="18" r="1.8"/></g></svg>';
+const rk=p=>typeof p.rank==="number"?p.rank:Infinity;
+
+$("today").textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+$("fArea").innerHTML=AREAS.map(a=>`<option>${a}</option>`).join("");
+
+// check-in pictures: five faces from flat to great, five flames from empty to buzzing
+const MOOD=["Flat","Low","Okay","Good","Great"],ENERGY=["Empty","Low","Okay","High","Buzzing"];
+const face=n=>{const c=(n-3)*3.2,y=21.5-c*.35;return `<svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="13.5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12.3" cy="13.5" r="1.7" fill="currentColor"/><circle cx="21.7" cy="13.5" r="1.7" fill="currentColor"/><path d="M11 ${y} Q17 ${y+c} 23 ${y}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`};
+const FLAME="M12 2c.5 4-3.5 6-3.5 10 0 1 .4 2 1 2.7C7.3 14 6 12 6 10c-2 2-3 4.5-3 7a9 9 0 0 0 18 0c0-6-5-9-9-15z";
+const flame=n=>{const s=.4+n*.15;return `<svg viewBox="0 0 34 34" aria-hidden="true"><path transform="translate(17 31) scale(${s}) translate(-12 -26)" d="${FLAME}" fill="currentColor"/></svg>`};
+const dots=(name,pic,words)=>[1,2,3,4,5].map(n=>`<input type="radio" name="${name}" id="${name}${n}" value="${n}" aria-label="${words[n-1]}"><label for="${name}${n}" title="${words[n-1]}">${pic(n)}</label>`).join("");
+$("moodDots").innerHTML=dots("mood",face,MOOD);$("energyDots").innerHTML=dots("energy",flame,ENERGY);
+// the four elements: what the scene is made of, and which kind of work comes first
+const ELS={fire:["Fire","push and build"],water:["Water","easy, flowing work"],earth:["Earth","steady, practical work"],love:["Love","work you do for love"]};
+const ICON={fire:FLAME,water:"M12 2C8 8 5 12 5 16a7 7 0 0 0 14 0c0-4-3-8-7-14z",earth:"M4 20C4 10 10 4 20 4 20 14 14 20 4 20Z",love:"M12 21C4 14 2 10 2 7a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 3-2 7-10 14z"};
+$("vibeDots").innerHTML=`<input type="checkbox" name="vibe" id="vibeauto" value="auto" checked aria-label="Auto"><label for="vibeauto" title="Auto: follows your mood and energy">Auto</label>`+Object.keys(ELS).map(k=>`<input type="checkbox" name="vibe" id="vibe${k}" value="${k}" aria-label="${ELS[k][0]}"><label for="vibe${k}" title="${ELS[k][0]}: ${ELS[k][1]}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}" fill="currentColor"/></svg></label>`).join("");
+
+// the fire itself: three rows of flame tongues and a few rising sparks
+const tongues=(n,amp,seed)=>{let d="M0 200L0 "+(200-amp*.3);const w=1200/n;for(let i=0;i<n;i++){const x=i*w,h=amp*(.5+.5*Math.abs(Math.sin(seed+i*1.7)));d+=`C${x+w*.1} ${200-h*.6} ${x+w*.42} ${200-h*.7} ${x+w*.5} ${200-h}C${x+w*.58} ${200-h*.5} ${x+w*.8} ${200-amp*.5} ${x+w} ${200-amp*.3}`}return d+"L1200 200Z"};
+// water is waves, earth is hills, love is a row of soft humps
+const waves=(n,amp,seed,k)=>{let d="M0 200";for(let i=0;i<=n;i++)d+=`L${(i/n*1200).toFixed(0)} ${(200-amp*(.5+.3*Math.sin(seed+i*k)+.12*Math.sin(seed*2+i*k*2.7))).toFixed(1)}`;return d+"L1200 200Z"};
+const humps=(n,amp,seed)=>{const w=1200/n;let d="M0 200L0 "+(200-amp*.4);for(let i=0;i<n;i++)d+=`a${w/2} ${(amp*(.3+.3*Math.abs(Math.sin(seed+i*1.3)))).toFixed(1)} 0 0 1 ${w} 0`;return d+"L1200 200Z"};
+const LAYERS=[[9,195,1,"a"],[13,150,2.3,"b"],[17,95,4.1,"c"]];
+const SHAPE={fire:tongues,water:(n,a,s)=>waves(140,a*.8,s,.011*n),earth:(n,a,s)=>waves(60,a*.9,s,.02*n),love:humps};
+// with two elements picked, the back layers are the first and the front layer is the second
+function drawScene(el,el2){const k=el+"|"+(el2||"");if(k===curEl)return;curEl=k;$("flames").innerHTML=LAYERS.map(([n,a,s,c])=>`<path class="fl ${c}" d="${SHAPE[c==="c"&&el2?el2:el](n,a,s)}"/>`).join("")}
+drawScene("fire","");
+// only touch the page when the markup really changed, so nothing re-animates or flickers on a background refresh
+const put=(el,h)=>{if(el.__h===h)return false;el.__h=h;el.innerHTML=h;return true};
+// settings kept in this browser: calm mode, painted backdrops, a sound when the timer ends (off unless asked for)
+let quiet=false,bgOn=true,soundOn=false,calmIds=null,dlgSteps=[];
+try{quiet=localStorage.getItem("wbd-calm")==="1";bgOn=localStorage.getItem("wbd-bg")!=="0";soundOn=localStorage.getItem("wbd-sound")==="1"}catch(e){}
+const calm=()=>quiet||matchMedia("(prefers-reduced-motion:reduce)").matches;
+function chime(){
+  try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const a=new C(),t=a.currentTime;
+    [660,880].forEach((f,i)=>{const o=a.createOscillator(),g=a.createGain(),at=t+i*.24;o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(.16,at+.03);g.gain.exponentialRampToValueAtTime(.0001,at+.7);o.connect(g);g.connect(a.destination);o.start(at);o.stop(at+.75)});
+    setTimeout(()=>a.close(),1800)}catch(e){}
+}
+// steps: the first one not ticked is what gets shown as the thing to do
+const openStep=p=>(p.steps||[]).find(x=>x&&!x.d);
+const nextText=p=>openStep(p)?.t||p.next||"";
+const replay=(el,c)=>{el.classList.remove(c);void el.offsetWidth;el.classList.add(c)};
+let introDone=false,shownPick=null,pickAt=0,lastScore=null,cntT=0,sparkSeen=null,sparkNew={};
+// themes: remembered in this browser
+const THEMES=[["pine","Pine","#0b2526","#ff4d2e"],["midnight","Midnight","#0e1230","#8f9bff"],["ember","Ember","#1d1513","#ffb000"],["plum","Plum","#25101f","#ff3d8b"],["cosmic","Cosmic","#07061a","#be46ff"],["aurora","Aurora","#06171c","#3cffaa"],["truck","Truck art","#2a1030","#ffd000"],["terminal","Terminal","#050b06","#5aff82"]];
+THEMES.push(["surprise","Surprise me","",""]);
+const dayTheme=()=>THEMES[Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5)%8][0];
+function setTheme(k){const real=k==="surprise"?dayTheme():k;if(real==="pine")delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=real}
+{let cur="pine";try{cur=localStorage.getItem("wbd-theme")||"pine"}catch(e){}
+if(!THEMES.some(t=>t[0]===cur))cur="pine";
+$("themes").insertAdjacentHTML("beforeend",THEMES.map(([k,n,a,b])=>`<input type="radio" name="theme" id="th-${k}" value="${k}"${k===cur?" checked":""}><label for="th-${k}"${k==="surprise"?' title="A different theme each day"':""}><i style="background:${k==="surprise"?"conic-gradient(#ff4d2e,#ffb000,#3cffaa,#1f8fff,#be46ff,#ff3d8b,#ff4d2e)":`linear-gradient(135deg,${a} 55%,${b} 55%)`}"></i>${n}</label>`).join(""));
+$("themes").addEventListener("change",e=>{const k=e.target.value;setTheme(k);try{localStorage.setItem("wbd-theme",k)}catch(x){}renderMode()})}
+function paintOpts(){
+  document.documentElement.toggleAttribute("data-calm",quiet);
+  for(const [id,on,label] of [["optCalm",quiet,"Calm mode"],["optBg",bgOn,"Backdrops"],["optSound",soundOn,"Timer sound"]]){const b=$(id);b.setAttribute("aria-pressed",on);b.textContent=label+": "+(on?"on":"off")}
+  $("optNote").textContent=quiet?"Calm mode: nothing moves, and your picks stay put until you ask for new ones.":"";
+}
+$("opts").addEventListener("click",e=>{
+  const b=e.target.closest(".opt");if(!b)return;
+  if(b.id==="optCalm"){quiet=!quiet;calmIds=null}else if(b.id==="optBg")bgOn=!bgOn;else{soundOn=!soundOn;if(soundOn)chime()}
+  try{localStorage.setItem("wbd-calm",quiet?"1":"0");localStorage.setItem("wbd-bg",bgOn?"1":"0");localStorage.setItem("wbd-sound",soundOn?"1":"0")}catch(x){}
+  paintOpts();renderMode();
+});
+// the four plain themes have a painted backdrop; choosing an element swaps in that element's picture
+const BG={pine:1,midnight:1,ember:1,plum:1};
+function paintBg(el,chosen){
+  const th=document.documentElement.dataset.theme||"pine",b=$("bg"),name=!bgOn||!BG[th]?"":chosen?el:th;
+  if(b.dataset.name===name)return;b.dataset.name=name;b.classList.remove("on");
+  if(!name)return;
+  const url="bg/"+name+".jpg",im=new Image();
+  im.onload=()=>{if(b.dataset.name!==name)return;b.style.backgroundImage=`url("${url}")`;b.classList.add("on")};
+  im.src=url;
+}
+$("sfx").innerHTML=Array.from({length:16},(_,i)=>`<i style="left:${(i*6.1+3)%100}%;--d:${(i*.47%3.2).toFixed(2)}s;--x:${(i%5-2)*14}px"></i>`).join("");
+function celebrate(){if(calm())return;const f=$("hero");f.classList.add("burst");clearTimeout(burstT);burstT=setTimeout(()=>f.classList.remove("burst"),1300)}
+
+function note(t){const n=$("note");n.textContent=t||"";n.hidden=!t}
+
+// a real date within the next week keeps a project hot and puts it first
+const soon=p=>{const d=days(p.due);return d!==null&&d<=0&&d>=-7};
+// heat as shown: a hot project cools to simmering by itself
+const eff=p=>p.heat==="hot"&&!soon(p)&&(days(p.touched)??0)>=COOL?"simmer":p.heat;
+// heat after working on it: off the shelf to simmering, simmering to hot on a second touch within three days
+const warmed=p=>p.heat==="parked"||p.heat==="spark"?"simmer":p.heat==="simmer"&&(days(p.touched)??99)<=3?"hot":p.heat;
+const night=()=>{const h=new Date().getHours();return h>=21||h<7};
+// resting: put off until later, or daytime-only work at night. A resting project is never suggested.
+const resting=p=>+p.snooze>Date.now()||(!!p.day&&night());
+// a project's element: set by hand, or guessed from the kind of work it is
+const elemOf=p=>ELS[p.elem]?p.elem:p.fun?"love":p.work==="auto"?"water":p.earns?"fire":["Work","Personal","Career"].includes(p.area)?"earth":"fire";
+const AUTO_EL={idle:"fire",build:"fire",steady:"fire",play:"love",easy:"water",finish:"earth",small:"water"};
+// "not now" lasts four hours by day, and until 7 am once it's evening
+function laterTime(){const d=new Date(),h=d.getHours();if(h>=18||h<7){if(h>=7)d.setDate(d.getDate()+1);d.setHours(7,0,0,0);return d.getTime()}return Date.now()+4*36e5}
+
+// The reading in force: what was tapped this visit, else the latest saved one, if under three hours old.
+function reading(){
+  if(sel.at&&Date.now()-sel.at>FRESH)sel={mood:0,energy:0,drive:0,vibe:[],at:0};
+  if(sel.at)return sel;
+  const c=checkins.find(x=>x.ts&&Date.now()-x.ts<FRESH);
+  return c?{mood:+c.mood||0,energy:+c.energy||0,drive:+c.drive||0,vibe:String(c.vibe||"").split(",").filter(k=>ELS[k]),at:+c.ts}:{mood:0,energy:0,drive:0,vibe:[],at:0};
+}
+
+// what to put alongside a job that isn't fun by itself
+function tip(p){
+  if(p.pair)return "Pair it with: "+p.pair;
+  if(p.fun)return "";
+  if(p.work==="auto")return "Autopilot work. Put an anime or a video on the side while you do it.";
+  if(p.work==="deep")return "Needs your head, so keep video off. Music without words now, an episode as the reward after.";
+  return "Autopilot job? Put an anime or a video on the side. Needs your head? Music only, and an episode after.";
+}
+
+function card(p,withHeat){
+  const d=days(p.touched),du=days(p.due),t=[];
+  if(du!==null&&du<=0)t.push(`<span class="tag${du>=-7?" red":""}">${du===0?"Today":du===-1?"Tomorrow":"In "+(-du)+" days"}</span>`);
+  if(resting(p))t.push(`<span class="tag">${+p.snooze>Date.now()?"Resting until "+hhmm(+p.snooze):"Daytime only"}</span>`);
+  if(p.almost)t.push('<span class="tag">Almost done</span>');
+  if((p.steps||[]).length)t.push(`<span class="tag">${p.steps.filter(x=>x.d).length} of ${p.steps.length} steps</span>`);
+  if(p.earns&&!withHeat)t.push('<span class="tag blue">Earns</span>');
+  if(p.harvest)t.push('<span class="tag blue">Ready to harvest</span>');
+  if(p.heat==="hot"&&eff(p)==="simmer")t.push(`<span class="tag red">Cooled off</span>`);
+  const meta=[withHeat?HEAT[eff(p)]:"",p.area||"Idea",d===null?"":d<=0?"today":d===1?"yesterday":d+" days ago"].filter(Boolean).join(" · ");
+  return `<button type="button" class="card" data-id="${esc(p.id)}"><h3><i class="dot el-${elemOf(p)}"></i>${esc(p.name)}</h3><p class="meta">${esc(meta)}</p>`+
+    (t.length?`<div class="tags">${t.join("")}</div>`:"")+(nextText(p)?`<p class="nx">${esc(nextText(p))}</p>`:"")+
+    (p.blocker?`<p class="nx bl">Blocked: ${esc(p.blocker)}</p>`:"")+`</button>`;
+}
+
+function visible(){
+  const q=$("q").value.trim().toLowerCase();
+  return projects.filter(p=>p.heat!=="spark"&&(area==="All"||p.area===area)&&(!q||[p.name,p.next,p.note,p.blocker,p.pair].join(" ").toLowerCase().includes(q)));
+}
+const recent=(a,b)=>(soon(b)?1:0)-(soon(a)?1:0)||(days(a.touched)??999)-(days(b.touched)??999);
+const byName=(a,b)=>a.name.localeCompare(b.name);
+const byMoney=(a,b)=>{
+  const o=order.money;if(o){const x=o.indexOf(a.id),y=o.indexOf(b.id);if(x>=0&&y>=0)return x-y}
+  const x=rk(a),y=rk(b);return x!==y?x-y:(b.blocker?1:0)-(a.blocker?1:0)||recent(a,b);
+};
+const bySpark=(a,b)=>{
+  const o=order.spark;if(o){const x=o.indexOf(a.id),y=o.indexOf(b.id);if(x>=0&&y>=0)return x-y}
+  const x=rk(a),y=rk(b);return x!==y?x-y:0;
+};
+
+function render(){
+  const live=projects.filter(p=>p.heat!=="done"&&p.heat!=="spark");
+  $("chips").innerHTML=["All",...AREAS].map(a=>`<button type="button" data-area="${a}" aria-pressed="${a===area}">${a} ${a==="All"?live.length:live.filter(p=>p.area===a).length}</button>`).join("");
+  const sp=projects.filter(p=>p.heat==="spark").sort(bySpark);
+  $("sparks").hidden=!sp.length;
+  if(!drag){ // never redraw a list under a drag
+    const fs=document.activeElement?.classList?.contains("card-spark")?document.activeElement.dataset.id:"";
+    if(loaded){if(!sparkSeen)sparkSeen=new Set(sp.map(p=>p.id));else for(const p of sp)if(!sparkSeen.has(p.id)){sparkSeen.add(p.id);sparkNew[p.id]=Date.now()}}
+    put($("sparks"),sp.length?`<span>Sparks (${sp.length})</span>`+sp.map(p=>`<button type="button" class="card-spark${Date.now()-(sparkNew[p.id]||0)<700?" new":""}" data-id="${esc(p.id)}" aria-pressed="${p.id===sparkSel}" title="Tap to open. Drag to reorder.">${esc(p.name)}</button>`).join(""):"");
+    if(fs)[...$("sparks").querySelectorAll(".card-spark")].find(b=>b.dataset.id===fs)?.focus();
+  }
+  renderTray();
+  const v=visible(),col=(h,el,cnt,sort)=>{const l=v.filter(p=>eff(p)===h).sort(sort);$(el).innerHTML=l.length?l.map(p=>card(p)).join(""):`<p class="empty">${loaded?"Nothing here.":"Loading."}</p>`;$(cnt).textContent=l.length};
+  col("hot","cHot","nHot",recent);
+  col("simmer","cSim","nSim",recent);
+  col("parked","cPark","nPark",byName);
+  const dn=v.filter(p=>p.heat==="done").sort(recent);
+  $("doneSum").textContent=`Done (${dn.length})`;
+  $("doneList").innerHTML=dn.map(p=>card(p)).join("")||'<p class="empty">Nothing finished yet.</p>';
+  const m=v.filter(p=>p.earns&&p.heat!=="done").sort(byMoney),canSort=area==="All"&&!$("q").value.trim();
+  $("mHint").textContent=canSort?"Projects that can earn, in your order, reading left to right. Drag a handle to move one. The first one gets suggested first.":"Clear the search and the area filter to reorder these.";
+  if(!drag){
+    const fg=document.activeElement?.dataset?.grip;
+    $("mList").innerHTML=m.length?m.map(p=>`<div class="mrow" data-row="${esc(p.id)}">${canSort?`<button type="button" class="grip" data-grip="${esc(p.id)}" aria-label="Move ${esc(p.name)}. Drag, or press the arrow keys" title="Drag to reorder">${GRIP}</button>`:""}${card(p,true)}</div>`).join(""):'<p class="empty">No earning projects in this view.</p>';
+    if(fg)[...$("mList").querySelectorAll(".grip")].find(g=>g.dataset.grip===fg)?.focus();
+  }
+  renderMode();renderWeek();renderMomentum();
+}
+
+// a spark needs a way out: start it, park it or drop it
+function renderTray(){
+  const p=projects.find(x=>x.id===sparkSel&&x.heat==="spark"),t=$("tray");
+  if(!p){sparkSel=null;t.hidden=true;t.innerHTML="";return}
+  const d=days(p.touched),age=d===null?"":d<=0?"Captured today":"Captured "+plural(d,"day")+" ago";
+  t.hidden=false;
+  t.innerHTML=`<b>${esc(p.name)}</b><small>${esc([age,p.note].filter(Boolean).join(". "))}</small><div class="row"><button type="button" class="btn" data-sp="start">Start ${START} minutes</button><button type="button" class="btn ghost" data-sp="park">Park it</button><button type="button" class="btn ghost" data-sp="drop" id="trayDrop">${dropArmed?"Tap again to drop":"Drop it"}</button><button type="button" class="btn ghost" data-sp="edit">Edit</button></div><p class="msg" id="trayMsg"></p>`;
+}
+async function sparkAct(act){
+  const p=projects.find(x=>x.id===sparkSel);if(!p)return;
+  if(act==="edit"){openDlg(p);return}
+  if(act==="drop"){
+    if(!dropArmed){dropArmed=true;renderTray();return}
+    dropArmed=false;
+    if(await write(()=>db.doc("projects/"+p.id).delete(),"trayMsg")){sparkSel=null;say("sparkMsg",`Dropped "${p.name}".`);render()}
+    return;
+  }
+  dropArmed=false;
+  if(act==="park"){
+    if(await write(()=>db.doc("projects/"+p.id).update({heat:"parked",rank:null}),"trayMsg")){sparkSel=null;say("sparkMsg",`Parked "${p.name}". On the shelf, not gone.`);render()}
+    return;
+  }
+  if(act==="start"){
+    if(!await write(()=>db.doc("projects/"+p.id).update({heat:"simmer",touched:ymd(new Date()),rank:null}),"trayMsg"))return;
+    sparkSel=null;stopTimer();pickOn=true;pickId=p.id;pickNote="";say("sparkMsg","");
+    timer={pid:p.id,total:START*6e4,end:Date.now()+START*6e4};tickT=setInterval(tick,1000);
+    render();$("hero").scrollIntoView({block:"start"});
+  }
+}
+
+// brutal mode: blunt facts, every number straight from the saved data
+function callouts(){
+  const live=projects.filter(p=>p.heat!=="done"&&p.heat!=="spark"&&!resting(p)),out=[],q=t=>"\u201c"+t+"\u201d";
+  const dated=live.filter(p=>{const d=days(p.due);return d!==null&&d<=0&&d>=-14}).sort((a,b)=>days(b.due)-days(a.due))[0];
+  if(dated){const du=-days(dated.due),d=days(dated.touched)??0;out.push([dated.id,`${dated.name} is ${du===0?"today":du===1?"tomorrow":"in "+du+" days"}.`+(dated.next?` Still open: ${q(dated.next)}.`:" No next step written.")+(d>=3?` Untouched for ${d} days.`:"")])}
+  const put=live.filter(p=>+p.skips>=3).sort((a,b)=>b.skips-a.skips)[0];
+  if(put)out.push([put.id,`You've put off ${put.name} ${put.skips} times.`]);
+  const old=p=>(days(p.touched)??0)>=7,allHot=projects.filter(p=>p.heat==="hot");
+  const stale=live.filter(p=>p.heat==="hot"&&old(p)&&p!==dated).sort((a,b)=>days(b.touched)-days(a.touched))[0];
+  if(stale)out.push([stale.id,`${stale.name} is marked hot. Last touched ${days(stale.touched)} days ago.`]);
+  const quiet=allHot.filter(old).length;
+  if(allHot.length>5)out.push([null,`${allHot.length} projects are marked hot`+(quiet?`, ${quiet} of them untouched for a week or more.`:".")+" Pick fewer."]);
+  const noNext=allHot.filter(p=>!nextText(p)).length;
+  if(noNext)out.push([null,`${plural(noNext,"hot project")} ${noNext===1?"has":"have"} no next step written.`]);
+  const blk=live.find(p=>p.earns&&p.blocker);
+  if(blk)out.push([blk.id,`${blk.name} could earn and is blocked: ${q(blk.blocker)}.`]);
+  const in7=l=>l.filter(x=>{const d=days(x.date);return d!==null&&d>=0&&d<7});
+  const ci=in7(checkins).length,mv=in7(wins).filter(w=>["move","timer","done"].includes(w.kind)).length;
+  if(ci>=2&&mv<ci)out.push([null,`Last 7 days: ${plural(ci,"check-in")}, ${plural(mv,"move")}.`]);
+  const sp=projects.filter(p=>p.heat==="spark").length;
+  if(sp>=8)out.push([null,`${sp} sparks waiting. Start, park or drop.`]);
+  return out.slice(0,3);
+}
+function renderBrutal(){
+  const b=$("brutalBtn"),ul=$("brutal");
+  b.hidden=!loaded||!projects.length;b.setAttribute("aria-pressed",brutal);b.textContent="Brutal: "+(brutal?"on":"off");
+  if(!brutal||b.hidden){ul.hidden=true;put(ul,"");return}
+  const s=reading(),low=s.mood&&s.mood<=2,c=low?[]:callouts(); // a low mood gets no call-outs
+  ul.hidden=false;
+  put(ul,low?"<li><span>Mood is low, so no call-outs right now.</span></li>":c.length?c.map(([id,t],n)=>`<li style="--n:${n}">${id?`<button type="button" data-id="${esc(id)}">${esc(t)}</button>`:`<span>${esc(t)}</span>`}</li>`).join(""):"<li><span>Nothing to call out.</span></li>");
+}
+
+// The plan for the current mood and energy: a mode, a line of advice, and every live project in suggested order.
+function plan(){
+  const all=projects.filter(p=>p.heat!=="done"&&p.heat!=="spark");
+  if(!all.length)return null;
+  const awake=all.filter(p=>!resting(p)),live=awake.length?awake:all;
+  const s=reading(),has=s.mood||s.energy,m=s.mood||3,e=s.energy||3;
+  const active=live.filter(p=>eff(p)!=="parked");
+  const hot=live.filter(p=>eff(p)==="hot").sort(recent);
+  const finish=[...active.filter(p=>p.almost),...live.filter(p=>eff(p)==="simmer"&&!p.almost).sort((a,b)=>(b.next?1:0)-(a.next?1:0)||recent(a,b))];
+  const fun=active.filter(p=>p.fun).sort(recent);
+  const harvest=live.filter(p=>p.harvest);
+  const money=active.filter(p=>p.earns&&!p.blocker).sort(byMoney);
+  const urgent=live.filter(soon).sort((a,b)=>days(b.due)-days(a.due));
+  const as=(l,why)=>l.slice(0,3).map(p=>[p,why]);
+  let key,title,text,picks,count=3;
+  if(!has){key="idle";title="How are you right now?";text="Tap how you feel and this changes.";picks=[[hot[0],"Hot"],[finish[0],"Finish"],[money[0],"Earns"]]}
+  else if(e>=4&&m>=3){key="build";title="Build mode";text="Push something hot, or do the thing that earns.";picks=[[hot[0],"Hot"],[harvest[0]||money[0],harvest[0]?"Harvest":"Earns"],[hot[1],"Hot"]]}
+  else if(e>=4){key="play";title="Play mode";text="Skip the chores. Do something you love.";picks=as(fun,"Energises you")}
+  else if(e<=2&&m<=2){key="small";title="Small win mode";count=1;text="One small step is plenty. Nothing here is overdue.";picks=[[finish[0]||fun[0],"One small step"]]}
+  else if(e<=2){key="finish";title="Finish mode";text="Close out something nearly done.";picks=as(finish,"Finish")}
+  else if(m<=2){key="easy";title="Easy mode";text="Something you enjoy first, then one small finish.";picks=[[fun[0],"Energises you"],[finish[0],"Finish"],[fun[1],"Energises you"]]}
+  else{key="steady";title="Steady mode";text="One hot project, one finish, one that earns.";picks=[[hot[0],"Hot"],[finish[0],"Finish"],[money[0],"Earns"]]}
+  picks=[...urgent.slice(0,1).map(p=>[p,"Date coming up"]),...picks];
+  const seen=new Set(),list=[];
+  for(const [p,why] of picks){if(p&&!seen.has(p.id)){seen.add(p.id);list.push([p,why])}}
+  for(const p of [...hot,...finish,...active]){if(!seen.has(p.id)){seen.add(p.id);list.push([p,HEAT[eff(p)]||""])}}
+  // chosen elements pull their own kind of work to the front, after anything with a date coming up
+  const v=s.vibe,dr=s.drive||0,dated=x=>x[1]==="Date coming up"?0:1;
+  const byEl=x=>v.length&&v.includes(elemOf(x[0]))?0:1;
+  // not much drive: the easy things first, and only one of them
+  const byEase=x=>dr&&dr<34&&!(x[0].almost||x[0].fun||x[0].work==="auto")?1:0;
+  // keen to move: hot projects and the ones that need your head come first
+  const byPush=x=>dr>66&&!(eff(x[0])==="hot"||x[0].work==="deep")?1:0;
+  list.sort((a,b)=>dated(a)-dated(b)||byEl(a)-byEl(b)||byEase(a)-byEase(b)||byPush(a)-byPush(b));
+  if(v.length)for(const x of list)if(dated(x)&&!byEl(x))x[1]=ELS[elemOf(x[0])][0];
+  if(dr&&dr<34)count=1;
+  // two elements: one gives the shape, the other the colour, so fire and love is pink flames
+  const shape=v.length?["fire","water","earth","love"].find(k=>v.includes(k)):AUTO_EL[key];
+  return {key,title,text,count,list,el:shape,el2:v.find(k=>k!==shape)||""};
+}
+
+// embers: hot ones low by the flames with their names, simmering in the middle, parked cooling on top
+function renderFire(pl){
+  const live=projects.filter(p=>p.heat!=="done"&&p.heat!=="spark");
+  const top=new Set(pl?pl.list.slice(off,off+pl.count).map(x=>x[0].id):[]),cur=pickOn&&pl?pickId||pl.list[pickI%pl.list.length][0].id:null;
+  const rows={hot:[60,80],simmer:[31,40,49],parked:[8,17]};
+  let h="",seq=0;
+  for(const k of ["hot","simmer","parked"]){
+    const l=live.filter(p=>eff(p)===k).sort(k==="parked"?byName:recent),n=l.length;
+    l.forEach((p,i)=>{
+      h+=`<button type="button" class="ember ${k} e-${elemOf(p)}${resting(p)?" rest":""}${soon(p)?" soon":""}${cur?cur===p.id?" cur":"":top.has(p.id)?" top":""}" data-id="${esc(p.id)}" style="left:${((i+.5)/n*80+16).toFixed(1)}%;top:${rows[k][i%rows[k].length]}%;--d:${(-(i*.83%4)).toFixed(2)}s;--i:${(seq++)*32}ms" aria-label="${esc(p.name)}, ${HEAT[k]}" title="${esc(p.name)}">`+
+        ((cur?cur===p.id:top.has(p.id))?`<span class="lab">${esc(p.name)}</span>`:"")+`</button>`;
+    });
+  }
+  if(loaded&&!introDone){introDone=true;document.body.classList.add("intro");setTimeout(()=>document.body.classList.remove("intro"),2400)}
+  put($("embers"),h);
+}
+
+function renderMode(){
+  const ul=$("sugg"),box=$("pickBox"),btn=$("pickBtn");
+  if(!loaded){put(ul,"");return}
+  renderBrutal();
+  const pl=plan();
+  $("hero").dataset.mode=pl?pl.key:"idle";
+  const el=pl?pl.el:"fire",el2=pl?pl.el2:"",dr=reading().drive;$("hero").dataset.el=el;$("hero").dataset.el2=el2;drawScene(el,"");
+  $("hero").style.setProperty("--speed",dr?(.45+dr/100*1.5).toFixed(2):"1");
+  $("hero").style.setProperty("--boost",dr?(.7+dr/100*.7).toFixed(2):"1");
+  paintBg(el,reading().vibe.length>0);
+  // calm mode: the list keeps its order until you ask for new picks
+  let stale=false;
+  if(pl&&quiet){
+    const fresh=pl.list.map(x=>x[0].id);if(!calmIds)calmIds=fresh;
+    const pos=id=>{const i=calmIds.indexOf(id);return i<0?1e6:i};
+    pl.list.sort((a,b)=>pos(a[0].id)-pos(b[0].id));
+    stale=fresh.slice(0,pl.count).join()!==pl.list.slice(0,pl.count).map(x=>x[0].id).join();
+  }else calmIds=null;
+  $("freshBtn").hidden=!stale||pickOn;
+  if(pl&&off>=pl.list.length)off=0;
+  renderFire(pl);
+  $("moreBtn").hidden=!pl||pickOn||pl.list.length<=pl.count;
+  if(!pl){$("modeTitle").textContent="No projects yet";$("modeText").textContent="Add your first project below, or reset the demo to bring the samples back.";put(ul,"");box.hidden=true;btn.hidden=true;return}
+  if($("modeTitle").textContent!==pl.title){$("modeTitle").textContent=pl.title;replay($("modeTitle"),"swap")}
+  $("modeText").textContent=pl.text;
+  btn.hidden=false;btn.textContent=pickOn?"Show the list":"Pick one for me";
+  ul.hidden=pickOn;box.hidden=!pickOn;if(!pickOn)shownPick=null;
+  if(!pickOn){
+    put(ul,pl.list.slice(off,off+pl.count).map(([p,why],n)=>`<li style="--n:${n}"><button type="button" data-id="${esc(p.id)}"><i class="dot el-${elemOf(p)}"></i><span><b>${esc(p.name)}</b><small>${esc(nextText(p)||why)}</small></span></button><button type="button" class="later" data-later="${esc(p.id)}" aria-label="Not now" title="Not now: hide this until later"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></li>`).join(""));
+    return;
+  }
+  // a spark just started stays pinned here until you move on
+  const pin=pickId?projects.find(x=>x.id===pickId&&x.heat!=="done"&&x.heat!=="spark"):null;
+  const [p,why]=pin?[pin,"First step"]:pl.list[pickI%pl.list.length],tp=tip(p),run=timer&&timer.pid===p.id;
+  if(shownPick!==p.id){shownPick=p.id;pickAt=Date.now()}
+  const sl=p.steps||[],st=openStep(p);
+  box.innerHTML=`<div class="pick${Date.now()-pickAt<450?" enter":""}" data-id="${esc(p.id)}"><div><span class="why">${esc(why)} · ${esc(p.area||"Idea")}</span><button type="button" class="ptitle" data-act="open" title="Open this project">${esc(p.name)}</button>`+
+    `<p>${st?`Step ${sl.filter(x=>x.d).length+1} of ${sl.length}: ${esc(st.t)}`:p.next?"Next: "+esc(p.next):"No next action yet. Open it and write the smallest first step."}</p>`+
+    (st?"":`<p><button type="button" class="linkbtn" data-act="steps">Feels too big? Break it into small steps</button></p>`)+
+    (tp?`<p class="tip">${esc(tp)}</p>`:"")+`<p class="clock" id="clock">${esc(run?"Just this bit, then you're free to stop.":pickNote)}</p>`+
+    `<div class="row"><button type="button" class="btn" data-act="start">${run?"Stop the timer":"Start "+mins()+" minutes"}</button><button type="button" class="btn ghost" data-act="did">${st?"Step done":"Did it"}</button><button type="button" class="btn ghost" data-act="skip">Another one</button><button type="button" class="btn ghost" data-act="later">Not now</button></div></div>`+
+    `<svg class="ring${run?" run":""}" viewBox="0 0 64 64" role="img" aria-label="Start timer"><circle class="rt" cx="32" cy="32" r="27"/><circle class="rf" id="ringArc" cx="32" cy="32" r="27" transform="rotate(-90 32 32)" stroke-dasharray="${RING.toFixed(1)}" stroke-dashoffset="0"/><text id="ringTxt" x="32" y="37" text-anchor="middle">${mins()}:00</text></svg></div>`;
+  if(run)paintRing();
+}
+
+// the start timer follows your drive: 5 minutes when you barely want to move, 25 when you're keen
+const mins=()=>{const d=reading().drive;return !d?START:d<34?5:d>66?25:START};
+const DRIVE=["Barely","A little","Somewhat","Keen","Let's go"];
+function paintDrive(d){
+  $("drive").style.setProperty("--v",(d||50)+"%");$("driveWord").textContent=d?DRIVE[Math.min(4,Math.floor(d/20))]:"";
+  $("driveNote").textContent=!d?"Not set. Drag it to change the picks, the timer and the fire.":d<34?"One easy thing, a 5-minute timer, a low slow fire.":d>66?"Hot and deep work first, a 25-minute timer, a tall fast fire.":"The usual picks and a 10-minute timer.";
+}
+function paintRing(){
+  const a=$("ringArc"),t=$("ringTxt");if(!timer||!a||!t)return;
+  const left=Math.max(0,timer.end-Date.now());
+  a.setAttribute("stroke-dashoffset",(RING*(1-left/timer.total)).toFixed(1));
+  t.textContent=Math.floor(left/6e4)+":"+pad(Math.floor(left%6e4/1e3));
+}
+function stopTimer(){timer=null;clearInterval(tickT)}
+function tick(){
+  if(!timer)return;
+  if(Date.now()>=timer.end){
+    const p=projects.find(x=>x.id===timer.pid),n=Math.round(timer.total/6e4);stopTimer();
+    pickNote=n+" minutes done. Stop here or keep going, both count.";
+    if(soundOn)chime();
+    renderMode();if(p)logMove(p,"timer");
+    return;
+  }
+  paintRing();
+}
+
+function renderWeek(){
+  const wk=checkins.filter(c=>{const d=days(c.date);return d!==null&&d>=0&&d<7});
+  if(!wk.length){$("week").textContent="No check-ins this week yet.";return}
+  const avg=k=>{const v=wk.map(c=>+c[k]).filter(n=>n>0);return v.length?(v.reduce((a,b)=>a+b,0)/v.length).toFixed(1):"-"};
+  $("week").textContent=`Last 7 days: ${plural(wk.length,"check-in")}, average mood ${avg("mood")} of 5, energy ${avg("energy")} of 5.`;
+}
+
+function renderMomentum(){
+  const wk=wins.filter(w=>{const d=days(w.date);return d!==null&&d>=0&&d<7});
+  const n=k=>wk.filter(w=>k.includes(w.kind)).length;
+  const moves=n(["move","timer"]),fin=n(["done"]),sp=n(["spark"]),score=moves+sp+5*fin;
+  const had=new Set(wins.map(w=>w.date)),d=new Date();let streak=0;
+  if(!had.has(ymd(d)))d.setDate(d.getDate()-1);
+  while(had.has(ymd(d))){streak++;d.setDate(d.getDate()-1)}
+  const num=$("momNum");
+  if(lastScore===null||score<=lastScore||calm())num.textContent=score;
+  else{
+    const from=lastScore,t0=performance.now();cancelAnimationFrame(cntT);
+    const step=t=>{const k=Math.min(1,(t-t0)/650);num.textContent=Math.round(from+(score-from)*k);if(k<1)cntT=requestAnimationFrame(step)};
+    cntT=requestAnimationFrame(step);replay(num.closest(".mom"),"win");
+  }
+  lastScore=score;
+  $("momFlame").style.transform=`scale(${Math.min(1.25,.55+score*.045).toFixed(2)})`;
+  $("momText").textContent=wk.length?`${plural(moves,"move")}, ${fin} finished, ${plural(sp,"spark")} this week`+(streak>1?`, ${streak}-day streak`:""):"";
+}
+
+function syncDots(){
+  const s=reading();
+  for(const k of ["mood","energy"])for(let n=1;n<=5;n++){const r=$(k+n);if(r)r.checked=s[k]===n}
+  for(const k of ["auto",...Object.keys(ELS)]){const r=$("vibe"+k);if(r)r.checked=k==="auto"?!s.vibe.length:s.vibe.includes(k)}
+  const dv=$("drive");if(document.activeElement!==dv){dv.value=s.drive||50;paintDrive(s.drive)}
+  if(!sel.at)$("ciMsg").textContent=s.at?`Last check-in ${hhmm(s.at)}.`:"";
+}
+
+async function saveReading(){
+  if(!sel.mood||!sel.energy)return;
+  if(!db){$("ciMsg").textContent="Plan updated. It can't be saved in this view.";return}
+  if(saving){again=true;return}
+  saving=true;
+  const t=Date.now();
+  if(!lastId||t-lastAt>6e5){lastId="c"+t;lastAt=t} // taps within ten minutes update one entry
+  try{await db.doc("checkins/"+lastId).set({ts:lastAt,date:ymd(new Date(lastAt)),mood:sel.mood,energy:sel.energy,drive:sel.drive||0,vibe:sel.vibe.join(","),source:"demo"});$("ciMsg").textContent=`Logged ${hhmm(t)}.`}
+  catch(e){$("ciMsg").textContent="Plan updated, but this check-in couldn't be saved."}
+  saving=false;
+  if(again){again=false;saveReading()}
+}
+
+function route(){
+  const m=location.hash==="#money";
+  $("board").hidden=m;$("money").hidden=!m;
+  $("tBoard").removeAttribute("aria-current");$("tMoney").removeAttribute("aria-current");
+  (m?$("tMoney"):$("tBoard")).setAttribute("aria-current","page");
+}
+
+function renderSteps(){
+  $("stepList").innerHTML=dlgSteps.map((x,i)=>`<li><input type="checkbox" data-i="${i}"${x.d?" checked":""} aria-label="Done: ${esc(x.t)}"><input type="text" data-i="${i}" value="${esc(x.t)}" aria-label="Step ${i+1}"><button type="button" data-rm="${i}" aria-label="Remove step ${i+1}">&times;</button></li>`).join("");
+}
+function addStep(){const v=$("stepIn").value.trim();if(!v)return;dlgSteps.push({t:v,d:false});$("stepIn").value="";renderSteps();$("stepIn").focus()}
+$("stepAdd").addEventListener("click",addStep);
+$("stepIn").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();addStep()}});
+$("stepList").addEventListener("input",e=>{const i=e.target.dataset.i;if(i===undefined)return;if(e.target.type==="checkbox")dlgSteps[i].d=e.target.checked;else dlgSteps[i].t=e.target.value});
+$("stepList").addEventListener("click",e=>{const r=e.target.closest("[data-rm]");if(r){dlgSteps.splice(+r.dataset.rm,1);renderSteps()}});
+function openDlg(p){
+  dlgSteps=(p?.steps||[]).map(x=>({t:String(x.t||""),d:!!x.d}));renderSteps();$("stepIn").value="";
+  editing=p?p.id:null;delArmed=false;$("fDel").textContent="Delete";$("fDel").hidden=!p;$("fTouch").hidden=!p||p.heat==="done";
+  $("dlgTitle").textContent=!p?"New project":p.heat==="spark"?"Spark":"Edit project";
+  $("fName").value=p?.name||"";$("fArea").value=p?.area||(area==="All"?AREAS[0]:area);$("fHeat").value=p?.heat||"hot";
+  $("fNext").value=p?.next||"";$("fBlock").value=p?.blocker||"";$("fNote").value=p?.note||"";
+  $("fWork").value=p?.work||"";$("fDue").value=p?.due||"";$("fPair").value=p?.pair||"";
+  $("fElem").value=ELS[p?.elem]?p.elem:"";$("fDay").checked=!!p?.day;$("fWake").hidden=!(p&&+p.snooze>Date.now());
+  $("fFun").checked=!!p?.fun;$("fEarn").checked=!!p?.earns;$("fAlmost").checked=!!p?.almost;$("fHarvest").checked=!!p?.harvest;
+  $("fMsg").textContent=!p?"":p.heat==="spark"?"Change Heat to turn this idea into a project.":p.heat==="hot"&&eff(p)==="simmer"?`Cooled off after ${COOL} quiet days. "Worked on it today" heats it back up.`:p.touched?`Last worked on ${p.touched}.`:"";
+  try{$("dlg").showModal()}catch(e){$("dlg").setAttribute("open","")}
+}
+const closeDlg=()=>{try{$("dlg").close()}catch(e){$("dlg").removeAttribute("open")}};
+
+// one write at a time, in order; resolves true when saved
+function write(fn,msgEl){
+  if(!db){if(msgEl)say(msgEl,"Saving isn't available in this view.");return Promise.resolve(false)}
+  return new Promise(res=>{chain=chain.then(async()=>{
+    try{await fn();res(true)}
+    catch(e){if(msgEl)say(msgEl,e?.code==="quota_exceeded"?"Storage is full, so this couldn't be saved.":"Couldn't save. Check your connection and try again.");res(false)}
+  })});
+}
+const win=(p,kind)=>{const t=Date.now();celebrate();return write(()=>db.doc("wins/w"+t+Math.random().toString(36).slice(2,5)).set({ts:t,date:ymd(new Date(t)),pid:p.id,name:p.name,kind}))};
+// worked on it: stamp today, warm it up, count the move
+async function logMove(p,kind,msgEl){
+  const ok=await write(()=>db.doc("projects/"+p.id).update({touched:ymd(new Date()),heat:warmed(p),skips:0}),msgEl);
+  if(ok)await win(p,kind);
+  return ok;
+}
+
+$("pf").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const name=$("fName").value.trim();if(!name){$("fMsg").textContent="Give it a name first.";return}
+  const old=editing?projects.find(p=>p.id===editing):null;
+  const id=editing||(name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40)||"project")+"-"+Math.random().toString(36).slice(2,6);
+  const today=ymd(new Date());
+  const data={name,area:$("fArea").value,heat:$("fHeat").value,next:$("fNext").value.trim(),blocker:$("fBlock").value.trim(),note:$("fNote").value.trim(),work:$("fWork").value,due:$("fDue").value,pair:$("fPair").value.trim(),elem:$("fElem").value,day:$("fDay").checked,snooze:+old?.snooze||0,skips:+old?.skips||0,fun:$("fFun").checked,earns:$("fEarn").checked,almost:$("fAlmost").checked,harvest:$("fHarvest").checked,touched:old?.touched||today};
+  if(old&&(old.next!==data.next||old.heat!==data.heat&&data.heat!=="parked"))data.touched=today;
+  if(typeof old?.rank==="number")data.rank=old.rank;
+  const pending=$("stepIn").value.trim();if(pending)dlgSteps.push({t:pending,d:false});
+  data.steps=dlgSteps.filter(x=>x.t.trim()).map(x=>({t:x.t.trim(),d:!!x.d}));
+  $("fMsg").textContent="Saving.";
+  if(await write(()=>db.doc("projects/"+id).set(data),"fMsg")){
+    if(data.heat==="done"&&old&&old.heat!=="done")win({id,name},"done");
+    closeDlg();
+  }
+});
+$("fCancel").addEventListener("click",closeDlg);
+$("fWake").addEventListener("click",async()=>{
+  if(editing&&await write(()=>db.doc("projects/"+editing).update({snooze:0}),"fMsg")){$("fWake").hidden=true;$("fMsg").textContent="Back in the mix."}
+});
+$("fTouch").addEventListener("click",async()=>{
+  const p=projects.find(x=>x.id===editing);if(!p)return;
+  if(await logMove(p,"move","fMsg"))$("fMsg").textContent="Marked as worked on today. One move added.";
+});
+$("fDel").addEventListener("click",async()=>{
+  if(!editing)return;
+  if(!delArmed){delArmed=true;$("fDel").textContent="Tap again to delete";return}
+  if(await write(()=>db.doc("projects/"+editing).delete(),"fMsg"))closeDlg();
+});
+
+$("sparkForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const name=$("sparkIn").value.trim();if(!name)return;
+  const id="spark-"+Date.now().toString(36);
+  const data={name,area:"",heat:"spark",next:"",blocker:"",note:"",work:"",due:"",pair:"",fun:false,earns:false,almost:false,harvest:false,touched:ymd(new Date())};
+  $("sparkMsg").textContent="Saving.";
+  if(await write(()=>db.doc("projects/"+id).set(data),"sparkMsg")){$("sparkIn").value="";$("sparkMsg").textContent="Captured. Back to what you were doing.";win({id,name},"spark")}
+});
+
+$("ciForm").addEventListener("submit",e=>e.preventDefault());
+$("ciForm").addEventListener("change",e=>{
+  const k=e.target.name;if(k!=="mood"&&k!=="energy"&&k!=="vibe")return;
+  if(!sel.at){const s=reading();sel={mood:s.mood,energy:s.energy,drive:s.drive,vibe:[...s.vibe],at:0}} // carry over the rest of a fresh reading
+  // elements stack in the order they were tapped; Auto clears them
+  if(k==="vibe"){const v=e.target.value;sel.vibe=v==="auto"?[]:e.target.checked?[...sel.vibe.filter(x=>x!==v),v]:sel.vibe.filter(x=>x!==v)}
+  else sel[k]=+e.target.value;
+  sel.at=Date.now();pickI=0;off=0;pickNote="";$("planMsg").textContent="";
+  if(k==="vibe")syncDots();
+  renderMode();
+  $("ciMsg").textContent=sel.mood&&sel.energy?"":"Tap mood and energy to log this.";
+  clearTimeout(saveT);saveT=setTimeout(saveReading,700);
+});
+
+// a click on the bar counts too, even when it lands where the handle already sits
+const onDrive=e=>{
+  if(!sel.at){const s=reading();sel={mood:s.mood,energy:s.energy,drive:s.drive,vibe:[...s.vibe],at:0}}
+  sel.drive=Math.max(1,+e.target.value);sel.at=Date.now();pickI=0;off=0;pickNote="";
+  paintDrive(sel.drive);renderMode();
+  clearTimeout(saveT);saveT=setTimeout(saveReading,700);
+};
+$("drive").addEventListener("input",onDrive);$("drive").addEventListener("click",onDrive);
+$("pickBtn").addEventListener("click",()=>{pickOn=!pickOn;pickI=0;pickId=null;pickNote="";if(!pickOn)stopTimer();renderMode()});
+$("pickBox").addEventListener("click",async e=>{
+  const act=e.target.closest("[data-act]")?.dataset.act,p=projects.find(x=>x.id===e.target.closest(".pick")?.dataset.id);
+  if(!act||!p)return;
+  if(act==="open"){openDlg(p);return}
+  if(act==="steps"){openDlg(p);$("stepIn").focus();return}
+  if(act==="skip"){stopTimer();pickId=null;pickI++;pickNote="";renderMode();return}
+  if(act==="later"){stopTimer();pickId=null;pickNote="";renderMode();later(p);return}
+  if(act==="start"){
+    if(timer&&timer.pid===p.id){stopTimer();pickNote="Timer stopped."}
+    else{stopTimer();timer={pid:p.id,total:mins()*6e4,end:Date.now()+mins()*6e4};tickT=setInterval(tick,1000);pickNote=""}
+    renderMode();return;
+  }
+  if(act==="did"){
+    stopTimer();pickNote="Saving.";renderMode();
+    const cur=openStep(p);
+    if(cur){const steps=p.steps.map(x=>x===cur?{...x,d:true}:x);if(!await write(()=>db.doc("projects/"+p.id).update({steps}))){pickNote="Couldn't save that. Try again.";renderMode();return}}
+    pickNote=await logMove(p,"move")?(cur?"Step ticked off. One move added.":"Logged. One move added to your momentum."):db?"Couldn't save that. Try again.":"It can't be saved in this view.";
+    renderMode();
+  }
+});
+
+const openFrom=e=>{const c=e.target.closest("[data-id]");if(c){openDlg(projects.find(p=>p.id===c.dataset.id));return true}};
+$("main").addEventListener("click",e=>{
+  const sc=e.target.closest(".card-spark");
+  if(sc){if(Date.now()-justDragged<400)return; // that was the end of a drag, not a tap
+    sparkSel=sparkSel===sc.dataset.id?null:sc.dataset.id;dropArmed=false;render();return}
+  const sa=e.target.closest("[data-sp]");
+  if(sa){sparkAct(sa.dataset.sp);return}
+  if(e.target.closest(".card")&&openFrom(e))return;
+  const a=e.target.closest("[data-area]");if(a){area=a.dataset.area;render()}
+});
+async function later(p){
+  const t=laterTime(),m=$("planMsg");
+  m.textContent="Saving.";
+  if(await write(()=>db.doc("projects/"+p.id).update({snooze:t,skips:(+p.skips||0)+1}),"planMsg"))m.textContent=`${p.name} is resting until ${hhmm(t)}.`;
+}
+$("sugg").addEventListener("click",e=>{
+  const l=e.target.closest("[data-later]");
+  if(l){const p=projects.find(x=>x.id===l.dataset.later);if(p)later(p);return}
+  openFrom(e);
+});
+$("freshBtn").addEventListener("click",()=>{calmIds=null;off=0;renderMode()});
+$("moreBtn").addEventListener("click",()=>{const pl=plan();if(!pl)return;off+=pl.count;if(off>=pl.list.length)off=0;$("planMsg").textContent="";renderMode()});
+// Drag to reorder: the money lane by its handles, the sparks by the chips themselves. The order is a rank on each project.
+// Usually one write (a rank between its neighbours); a full renumber when ranks are missing.
+async function commitOrder(kind,ids,moved){
+  const msg=kind==="money"?"mMsg":"sparkMsg";
+  order[kind]=ids;render();
+  const l=ids.map(id=>projects.find(p=>p.id===id)).filter(Boolean),i=l.findIndex(p=>p.id===moved),a=l[i-1],b=l[i+1],ups=[];
+  const rest=l.filter(p=>p.id!==moved),tidy=i>=0&&rest.every((p,k)=>typeof p.rank==="number"&&(!k||p.rank>rest[k-1].rank));
+  const mid=!tidy?null:a&&b?(a.rank+b.rank)/2:a?a.rank+1000:b?b.rank-1000:1000;
+  if(mid!==null&&(!a||mid-a.rank>1e-6)&&(!b||b.rank-mid>1e-6))ups.push([moved,mid]);
+  else l.forEach((p,k)=>{if(p.rank!==(k+1)*1000)ups.push([p.id,(k+1)*1000])});
+  if(ups.length)say(msg,"Saving your order.");
+  let ok=true;
+  for(const [id,rank] of ups)ok=await write(()=>db.doc("projects/"+id).update({rank}),msg)&&ok;
+  order[kind]=null;if(ok&&ups.length)say(msg,"Order saved.");
+  render();
+}
+// direct: the handle starts a drag at once. Otherwise the item is also a button, so a mouse drags after a few pixels and a finger after a short hold.
+function sortable(box,kind,itemSel,handleSel,direct){
+  let st=null;
+  const idOf=el=>el.dataset.row||el.dataset.id,ids=()=>[...box.querySelectorAll(itemSel)].map(idOf);
+  const begin=()=>{st.on=true;drag=st.el;st.el.classList.add("drag");document.body.classList.add("sorting");try{st.h.setPointerCapture(st.pid)}catch(x){}};
+  box.addEventListener("pointerdown",e=>{
+    const h=e.target.closest(handleSel);if(!h||st||drag||e.button>0)return;
+    st={el:h.closest(itemSel),h,from:ids().join(),x:e.clientX,y:e.clientY,on:false,pid:e.pointerId,hold:0};
+    if(direct){e.preventDefault();h.focus();begin()}
+    else if(e.pointerType!=="mouse")st.hold=setTimeout(()=>{if(st&&!st.on)begin()},350);
+  });
+  box.addEventListener("pointermove",e=>{
+    if(!st)return;
+    if(!st.on){
+      const far=Math.hypot(e.clientX-st.x,e.clientY-st.y)>6;
+      if(e.pointerType==="mouse"){if(!far)return;begin()}
+      else{if(far){clearTimeout(st.hold);st=null}return} // a finger that moves before the hold is scrolling
+    }
+    // one column, two columns or a wrapped row: the item under the pointer gives up its place
+    const rows=[...box.querySelectorAll(itemSel)];
+    const over=rows.find(r=>{if(r===st.el)return false;const b=r.getBoundingClientRect();return e.clientX>=b.left&&e.clientX<=b.right&&e.clientY>=b.top&&e.clientY<=b.bottom});
+    if(over)box.insertBefore(st.el,rows.indexOf(st.el)<rows.indexOf(over)?over.nextElementSibling:over);
+    if(e.clientY<70)scrollBy(0,-14);else if(e.clientY>innerHeight-70)scrollBy(0,14);
+  });
+  const end=e=>{
+    if(!st)return;
+    const s0=st;st=null;clearTimeout(s0.hold);
+    if(!s0.on)return;
+    drag=null;justDragged=Date.now();box.__h=null;s0.el.classList.remove("drag");document.body.classList.remove("sorting");
+    const now=ids();
+    if(now.join()!==s0.from&&e.type==="pointerup")commitOrder(kind,now,idOf(s0.el));else render();
+  };
+  box.addEventListener("pointerup",end);
+  box.addEventListener("pointercancel",end);
+  box.addEventListener("touchmove",e=>{if(st&&st.on)e.preventDefault()},{passive:false});
+  box.addEventListener("contextmenu",e=>{if(st)e.preventDefault()});
+  box.addEventListener("keydown",e=>{
+    const h=e.target.closest(handleSel),step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-1,ArrowDown:1}[e.key];if(!h||drag||!step)return;
+    e.preventDefault();
+    // in the two-column money lane, up and down move a whole row
+    const els=[...box.querySelectorAll(itemSel)],y0=els[0]?.getBoundingClientRect().top,cols=direct?Math.max(1,els.filter(r=>Math.abs(r.getBoundingClientRect().top-y0)<4).length):1;
+    const l=ids(),me=idOf(h.closest(itemSel)),i=l.indexOf(me),j=Math.max(0,Math.min(l.length-1,i+step*(/Up|Down/.test(e.key)?cols:1)));
+    if(i<0||j===i)return;
+    l.splice(j,0,l.splice(i,1)[0]);commitOrder(kind,l,me);
+  });
+}
+sortable($("mList"),"money",".mrow",".grip",true);
+sortable($("sparks"),"spark",".card-spark",".card-spark",false);
+$("embers").addEventListener("click",openFrom);
+$("brutal").addEventListener("click",openFrom);
+$("brutalBtn").addEventListener("click",()=>{brutal=!brutal;try{localStorage.setItem("wbd-brutal",brutal?"1":"0")}catch(e){}renderBrutal()});
+$("addBtn").addEventListener("click",()=>openDlg(null));
+$("q").addEventListener("input",render);
+addEventListener("hashchange",route);
+paintOpts();route();render();
+setInterval(()=>{syncDots();renderMode()},3e5); // a reading goes stale after three hours
+
+
+// ---- demo store: everything lives in this browser's storage, nothing is sent anywhere ----
+const KEY="wbd-data-v1",DAY=864e5;
+const dayStr=t=>{const d=new Date(t);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+function samples(){
+  const now=Date.now(),ago=n=>dayStr(now-n*DAY),ahead=n=>dayStr(now+n*DAY);
+  const P=(id,name,area,heat,touched,x={})=>[id,{name,area,heat,next:"",blocker:"",note:"",work:"",due:"",pair:"",elem:"",day:false,snooze:0,skips:0,fun:false,earns:false,almost:false,harvest:false,touched:ago(touched),...x}];
+  const projects=[
+    P("coast-trip","Trip to the coast","Personal","hot",21,{next:"Book the campsite",work:"auto",due:ahead(6)}),
+    P("quarterly-report","Quarterly report","Work","hot",1,{next:"Draft the summary page",work:"deep",steps:[{t:"Open last quarter's report",d:true},{t:"Paste in this quarter's numbers",d:false},{t:"Write three bullet points on what changed",d:false},{t:"Send the draft to one person",d:false}]}),
+    P("expense-claims","Expense claims","Work","hot",9,{next:"Upload the last three receipts",work:"auto",pair:"A podcast episode"}),
+    P("website-refresh","Website refresh","Work","hot",17,{next:"Agree the new menu with the team",work:"deep"}),
+    P("onboarding-guide","Team onboarding guide","Work","simmer",4,{next:"Add the screenshots",almost:true}),
+    P("podcast","Podcast, season two","Studio","hot",0,{next:"Record the intro",fun:true}),
+    P("short-film","Short film edit","Studio","simmer",6,{next:"Colour the last scene",fun:true,almost:true}),
+    P("album-art","Album artwork","Studio","parked",40),
+    P("recipe-app","Recipe app prototype","Apps","hot",2,{next:"Fix the search bug",fun:true,earns:true}),
+    P("newsletter","Newsletter, issue 14","Writing","hot",3,{next:"Pick the lead story",earns:true}),
+    P("novel","Novel, chapter nine","Writing","simmer",8,{next:"Write the argument scene",work:"deep",fun:true,pair:"Rain sounds, no words"}),
+    P("bakery-site","Bakery website","Freelance","hot",5,{next:"Build the menu page",earns:true,blocker:"Waiting on photos from the client"}),
+    P("yoga-logo","Logo for a yoga studio","Freelance","simmer",2,{next:"Send the invoice",earns:true,harvest:true,almost:true}),
+    P("talk-proposal","Conference talk proposal","Career","hot",12,{next:"Write the 200-word pitch",due:ahead(11)}),
+    P("portfolio","Portfolio update","Career","simmer",15,{next:"Add two recent projects"}),
+    P("tax-return","Tax return","Personal","simmer",30,{next:"Find last year's statement",work:"auto",pair:"Anime on the side",skips:4}),
+    P("garage","Garage clear-out","Personal","parked",60),
+    P("spanish","Spanish, 15 minutes a day","Learning","simmer",1,{next:"Lesson 22",fun:true}),
+    P("blender","3D modelling course","Learning","parked",45),
+    P("spark-game-night","Board game night app","","spark",3,{note:"Pick a game from what is on the shelf."}),
+    P("spark-zine","Zine about street food","","spark",10),
+    P("spark-desk","Build a standing desk","","spark",18),
+    P("spark-habits","A kinder habit tracker","","spark",1),
+  ];
+  const checkins=[1,2,4].map(n=>["c"+n,{ts:now-n*DAY,date:ago(n),mood:3+(n%2),energy:2+n%3,drive:40+n*10,vibe:"",source:"demo"}]);
+  const wins=[[0,"podcast","Podcast, season two","move"],[1,"quarterly-report","Quarterly report","timer"],[1,"spanish","Spanish, 15 minutes a day","move"],[2,"recipe-app","Recipe app prototype","move"],[2,"yoga-logo","Logo for a yoga studio","move"],[3,"newsletter","Newsletter, issue 14","move"],[4,"onboarding-guide","Team onboarding guide","timer"]].map(([n,pid,name,kind],i)=>["w"+i,{ts:now-n*DAY-i*6e5,date:ago(n),pid,name,kind}]);
+  return {projects,checkins,wins,mode:"demo",started:dayStr(now)};
+}
+const localDb=(()=>{
+  let kept=true,S;
+  const pack=()=>({projects:[...S.projects],checkins:[...S.checkins],wins:[...S.wins],mode:S.mode,started:S.started});
+  const load=d=>{S={projects:new Map(d.projects),checkins:new Map(d.checkins),wins:new Map(d.wins),mode:d.mode||"demo",started:d.started||dayStr(Date.now())}};
+  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(pack()))}catch(e){kept=false}};
+  try{const raw=localStorage.getItem(KEY);load(raw?JSON.parse(raw):samples());if(!raw)save()}catch(e){kept=false;load(samples())}
+  const subs={projects:[],checkins:[],wins:[]};
+  const fire=c=>subs[c].forEach(q=>{let rows=[...S[c]];if(q.by)rows.sort((a,b)=>(q.dir==="desc"?-1:1)*((+a[1][q.by]||0)-(+b[1][q.by]||0)));if(q.n)rows=rows.slice(0,q.n);q.fn({docs:rows.map(([id,d])=>({id,data:()=>d})),metadata:{fromCache:false}})});
+  const collection=c=>{const q={by:"",dir:"asc",n:0,fn:null},o={orderBy:(f,d)=>{q.by=f;q.dir=d||"asc";return o},limit:n=>{q.n=n;return o},onSnapshot:fn=>{q.fn=fn;subs[c].push(q);setTimeout(()=>fire(c),0);return()=>{}}};return o};
+  const doc=path=>{const [c,id]=path.split("/");return{
+    set:async d=>{S[c].set(id,d);save();fire(c)},
+    update:async d=>{if(!S[c].has(id))throw new Error("missing");S[c].set(id,{...S[c].get(id),...d});save();fire(c)},
+    delete:async()=>{S[c].delete(id);save();fire(c)}}};
+  const replace=d=>{load(d);save();for(const c in subs)fire(c)};
+  return {collection,doc,replace,get kept(){return kept},get mode(){return S.mode},get started(){return S.started}};
+})();
+
+// demo controls: start empty with your own projects, or bring the samples back (each needs a second tap)
+function paintDemo(){
+  const own=localDb.mode==="own";
+  $("demoText").textContent=own?"Your own projects, saved in this browser only. Nothing is sent anywhere.":"Demo with made-up projects. Whatever you change is saved in this browser only.";
+  $("demoFresh").hidden=own;$("demoFresh").textContent="Start with my own projects";$("demoReset").textContent=own?"Back to the demo projects":"Reset the demo";
+}
+let armed="";
+function demoAct(which,btn){
+  if(armed!==which){armed=which;paintDemo();btn.textContent=which==="fresh"?"Tap again to clear the samples":localDb.mode==="own"?"Tap again: this removes your projects":"Tap again to reset";return}
+  armed="";stopTimer();pickOn=false;pickId=null;calmIds=null;sparkSel=null;sparkSeen=null;lastScore=null;sel={mood:0,energy:0,drive:0,vibe:[],at:0};lastId=null;
+  localDb.replace(which==="fresh"?{projects:[],checkins:[],wins:[],mode:"own",started:dayStr(Date.now())}:samples());
+  paintDemo();syncDots();render();
+}
+if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+$("demoFresh").addEventListener("click",e=>demoAct("fresh",e.currentTarget));
+$("demoReset").addEventListener("click",e=>demoAct("reset",e.currentTarget));
+paintDemo();
+// testers: counts only, never names, and it goes nowhere unless they paste it somewhere
+$("usageBtn").addEventListener("click",async()=>{
+  const since=days(localDb.started)??0,span=Math.min(14,since+1),inSpan=x=>{const d=days(x.date);return d!==null&&d>=0&&d<span};
+  const w=wins.filter(inSpan),c=checkins.filter(inSpan),used=new Set([...w,...c].map(x=>x.date)).size,n=k=>w.filter(x=>k.includes(x.kind)).length;
+  const live=projects.filter(p=>p.heat!=="done"&&p.heat!=="spark").length;
+  const text=`Workbench usage (${localDb.mode==="own"?"own projects":"demo projects"}): used on ${used} of the last ${plural(span,"day")}, ${plural(c.length,"check-in")}, ${plural(n(["move","timer"]),"move")}, ${n(["done"])} finished, ${plural(n(["spark"]),"spark")} captured, ${plural(live,"live project")}, brutal mode ${brutal?"on":"off"}, theme ${document.documentElement.dataset.theme||"pine"}.`;
+  const out=$("usageOut");out.value=text;out.hidden=false;
+  try{await navigator.clipboard.writeText(text);$("usageMsg").textContent="Copied. Paste it into your reply."}catch(e){out.select();$("usageMsg").textContent="Select the text below and copy it."}
+});
+
+(async()=>{
+  const wait=setTimeout(()=>note("Can't reach your saved projects yet. This will update on its own once the connection is back."),10000);
+  db=localDb;
+  if(!db.kept)note("This browser is blocking storage, so changes will be gone when you close the tab.");
+  db.collection("projects").onSnapshot(s=>{
+    projects=s.docs.map(d=>({id:d.id,...d.data()}));
+    if(!s.metadata.fromCache){loaded=true;clearTimeout(wait);note("")}
+    render();
+  },()=>{clearTimeout(wait);loaded=true;note("Your projects couldn't be loaded. Try reopening the page.");render()});
+  db.collection("checkins").orderBy("ts","desc").limit(60).onSnapshot(s=>{
+    checkins=s.docs.map(d=>({id:d.id,...d.data()}));syncDots();render();
+  },()=>{});
+  db.collection("wins").orderBy("ts","desc").limit(400).onSnapshot(s=>{
+    wins=s.docs.map(d=>({id:d.id,...d.data()}));renderMomentum();renderBrutal();
+  },()=>{});
+})();
+}
+</script>
+
+</body></html>
