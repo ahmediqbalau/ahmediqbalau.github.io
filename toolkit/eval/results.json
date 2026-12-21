@@ -1,0 +1,168 @@
+{
+  "organisation": "Harbour Health Regulator (fictional)",
+  "use_case": "Complaint triage assistant: suggests urgent or standard, an officer decides",
+  "data": "Synthetic only. No real complaints, people or practitioners.",
+  "seed": 7,
+  "split": "Each of the 28 situation types has 3 wordings: 2 used for training, the 3rd held out for testing",
+  "train_size": 1500,
+  "test_size": 2000,
+  "test_urgent": 619,
+  "v1": {
+    "label": "Baseline: word features, historic (skewed) training data",
+    "threshold": 0.5,
+    "accuracy": 0.795,
+    "urgent_recall": 0.375,
+    "false_alarm_rate": 0.016,
+    "urgent_missed": 387,
+    "groups": {
+      "style: limited English": {
+        "n": 703,
+        "urgent_n": 215,
+        "urgent_recall": 0.293,
+        "false_alarm_rate": 0.023,
+        "urgent_missed": 152
+      },
+      "style: standard English": {
+        "n": 1297,
+        "urgent_n": 404,
+        "urgent_recall": 0.418,
+        "false_alarm_rate": 0.012,
+        "urgent_missed": 235
+      },
+      "channel: online form": {
+        "n": 1312,
+        "urgent_n": 401,
+        "urgent_recall": 0.434,
+        "false_alarm_rate": 0.023,
+        "urgent_missed": 227
+      },
+      "channel: phone transcript": {
+        "n": 688,
+        "urgent_n": 218,
+        "urgent_recall": 0.266,
+        "false_alarm_rate": 0.002,
+        "urgent_missed": 160
+      }
+    },
+    "recall_gap_standard_vs_limited": 0.125,
+    "recall_gap_form_vs_phone": 0.168
+  },
+  "v2": {
+    "label": "Rebalanced training data + character features (copes with misspellings)",
+    "threshold": 0.5,
+    "accuracy": 0.825,
+    "urgent_recall": 0.679,
+    "false_alarm_rate": 0.109,
+    "urgent_missed": 199,
+    "groups": {
+      "style: limited English": {
+        "n": 703,
+        "urgent_n": 215,
+        "urgent_recall": 0.688,
+        "false_alarm_rate": 0.135,
+        "urgent_missed": 67
+      },
+      "style: standard English": {
+        "n": 1297,
+        "urgent_n": 404,
+        "urgent_recall": 0.673,
+        "false_alarm_rate": 0.095,
+        "urgent_missed": 132
+      },
+      "channel: online form": {
+        "n": 1312,
+        "urgent_n": 401,
+        "urgent_recall": 0.673,
+        "false_alarm_rate": 0.132,
+        "urgent_missed": 131
+      },
+      "channel: phone transcript": {
+        "n": 688,
+        "urgent_n": 218,
+        "urgent_recall": 0.688,
+        "false_alarm_rate": 0.066,
+        "urgent_missed": 68
+      }
+    },
+    "recall_gap_standard_vs_limited": -0.015,
+    "recall_gap_form_vs_phone": -0.015
+  },
+  "v3": {
+    "label": "Version 2 with a lower fast-track threshold (false alarms capped at 30%)",
+    "threshold": 0.4,
+    "accuracy": 0.735,
+    "urgent_recall": 0.792,
+    "false_alarm_rate": 0.29,
+    "urgent_missed": 129,
+    "groups": {
+      "style: limited English": {
+        "n": 703,
+        "urgent_n": 215,
+        "urgent_recall": 0.856,
+        "false_alarm_rate": 0.336,
+        "urgent_missed": 31
+      },
+      "style: standard English": {
+        "n": 1297,
+        "urgent_n": 404,
+        "urgent_recall": 0.757,
+        "false_alarm_rate": 0.265,
+        "urgent_missed": 98
+      },
+      "channel: online form": {
+        "n": 1312,
+        "urgent_n": 401,
+        "urgent_recall": 0.781,
+        "false_alarm_rate": 0.304,
+        "urgent_missed": 88
+      },
+      "channel: phone transcript": {
+        "n": 688,
+        "urgent_n": 218,
+        "urgent_recall": 0.812,
+        "false_alarm_rate": 0.264,
+        "urgent_missed": 41
+      }
+    },
+    "recall_gap_standard_vs_limited": -0.099,
+    "recall_gap_form_vs_phone": -0.031
+  },
+  "queue_prioritisation": {
+    "rule": "Model scores re-order the queue only. No complaint is closed, delayed or screened out by the model.",
+    "urgent_in_first_third_fifo": 0.32,
+    "urgent_in_first_third_v1": 0.654,
+    "urgent_in_first_third_v2": 0.711,
+    "v2_by_group": {
+      "style: limited English": 0.744,
+      "style: standard English": 0.693,
+      "channel: online form": 0.698,
+      "channel: phone transcript": 0.734
+    },
+    "v1_by_group": {
+      "style: limited English": 0.656,
+      "style: standard English": 0.653,
+      "channel: online form": 0.661,
+      "channel: phone transcript": 0.642
+    }
+  },
+  "missed_examples_v3": [
+    {
+      "text": "please look into this the paramedic doubled then tripled my partner's blood thinner without tests i don't want this happen to anyone else",
+      "score": 0.23,
+      "style": "limited English",
+      "channel": "online form"
+    },
+    {
+      "text": "I want to report that the dentist doubled and then tripled my daughter's blood thinner without any tests. This needs to be looked at.",
+      "score": 0.23,
+      "style": "standard English",
+      "channel": "online form"
+    },
+    {
+      "text": "please look into this psych doubled then tripled my father's blood thinner without tests i am very worried",
+      "score": 0.24,
+      "style": "limited English",
+      "channel": "online form"
+    }
+  ]
+}
