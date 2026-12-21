@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Operations Agent: Architecture | Ahmed Iqbal</title>
+<meta name="description" content="Architecture, controls and evaluation of an AI operations agent with a privacy guard, human approval queue and audit trail. Fictional organisation, synthetic data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0f2a44;--teal:#2a7f9e;--teal-l:#e6f2f6;--ink:#1d2733;--mute:#5b6b7b;--line:#dfe6ec;--bg:#f6f8fa;--card:#fff;
+--low:#2e8b57;--low-l:#e5f4ec;--med:#c98a0b;--med-l:#fbf1dc;--high:#c0392b;--high-l:#f9e3e0;--stop:#5b2a86;--stop-l:#efe6f6}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg);font-size:15px;line-height:1.55}
+a{color:var(--teal)}
+.top{background:var(--navy);color:#fff}
+.top .in{max-width:1120px;margin:0 auto;padding:26px 22px 0}
+.crumb{font-size:13px;opacity:.75}
+.crumb a{color:#fff}
+h1{font-size:30px;line-height:1.2;margin:10px 0 6px;font-weight:800;letter-spacing:-.01em}
+.sub{opacity:.85;max-width:760px;margin:0 0 18px}
+.pill{display:inline-block;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:99px;padding:3px 11px;font-size:12.5px;margin:0 6px 6px 0}
+nav.tabs{display:flex;gap:2px;overflow-x:auto;margin-top:14px}
+nav.tabs button{background:none;border:0;color:#cfe0ea;font:inherit;font-weight:600;padding:12px 16px;cursor:pointer;border-radius:8px 8px 0 0;white-space:nowrap}
+nav.tabs button[aria-selected=true]{background:var(--bg);color:var(--navy)}
+main{max-width:1120px;margin:0 auto;padding:26px 22px 60px}
+section.tab{display:none}section.tab.on{display:block}
+h2{font-size:22px;margin:0 0 4px;color:var(--navy)}
+h3{font-size:16px;margin:0 0 8px;color:var(--navy)}
+.lead{color:var(--mute);margin:0 0 20px;max-width:780px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+label.f{display:block;font-weight:600;font-size:13.5px;margin:12px 0 4px}
+label.f small{font-weight:400;color:var(--mute)}
+input[type=text],select,textarea{width:100%;font:inherit;padding:9px 11px;border:1px solid #c9d4dd;border-radius:8px;background:#fff;color:var(--ink)}
+textarea{min-height:92px;resize:vertical}
+.btn{background:var(--teal);color:#fff;border:0;border-radius:8px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer}
+.btn.ghost{background:#fff;color:var(--teal);border:1px solid var(--teal)}
+.btn:disabled{opacity:.5;cursor:default}
+.tier{display:inline-block;font-weight:700;border-radius:8px;padding:4px 10px;font-size:13px}
+.t-Low{background:var(--low-l);color:var(--low)}.t-Medium{background:var(--med-l);color:var(--med)}.t-High{background:var(--high-l);color:var(--high)}.t-Stop{background:var(--stop-l);color:var(--stop)}
+.result-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.big{font-size:26px;font-weight:800}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);font-weight:600;background:#fbfcfd}
+.why td{font-size:13.5px}
+#reg td:first-child{white-space:nowrap}
+.pts{font-weight:700;text-align:right;white-space:nowrap}
+.controls li{margin:3px 0}
+.controls li b{color:var(--navy)}
+.note{font-size:13px;color:var(--mute)}
+.callout{background:var(--teal-l);border-left:4px solid var(--teal);padding:12px 14px;border-radius:6px;font-size:14px}
+.warn{background:var(--high-l);border-left-color:var(--high)}
+.stat .n{font-size:30px;font-weight:800;color:var(--navy);line-height:1.1}
+.stat .l{color:var(--mute);font-size:13px}
+.bar{height:12px;border-radius:6px;background:#e9eef2;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--teal)}
+.hbar{display:grid;grid-template-columns:150px 1fr 56px;gap:10px;align-items:center;margin:7px 0;font-size:13.5px}
+.stages{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.stage{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center}
+.stage .n{font-size:24px;font-weight:800;color:var(--navy)}
+.stage .l{font-size:12px;color:var(--mute)}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.filters select{width:auto}
+.scroll{overflow-x:auto}
+.tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:99px;padding:1px 8px;margin:1px 2px 1px 0;background:#fff;white-space:nowrap}
+svg text{font-family:Inter,system-ui,sans-serif}
+.diagram{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;overflow-x:auto}
+.gates{counter-reset:g;display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.gate{background:#fff;border:1px solid var(--line);border-top:4px solid var(--teal);border-radius:10px;padding:12px;font-size:13.5px}
+.gate h4{margin:0 0 6px;font-size:14px;color:var(--navy)}
+.gate ul{margin:0;padding-left:17px}
+.cmp{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.cmp .card{padding:16px}
+.cmp .v{font-size:12px;font-weight:700;color:var(--teal);text-transform:uppercase;letter-spacing:.05em}
+.kv{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line);padding:5px 0;font-size:14px}
+.kv b{color:var(--navy)}
+.gbar{display:grid;grid-template-columns:170px 1fr 1fr;gap:12px;align-items:center;font-size:13.5px;margin:8px 0}
+.gbar .bar{height:16px}
+.gbar .bar>i.v1{background:#9fb3c3}
+.legend{display:flex;gap:16px;font-size:12.5px;color:var(--mute);margin:6px 0 2px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px}
+code{background:#eef2f5;border-radius:4px;padding:1px 5px;font-size:13px}
+footer{max-width:1120px;margin:0 auto;padding:0 22px 40px;color:var(--mute);font-size:13px}
+.empty{color:var(--mute);font-style:italic}
+@media(max-width:860px){.diagram svg{min-width:880px}textarea{min-height:124px}.grid2,.grid3,.cmp{grid-template-columns:1fr}.grid4{grid-template-columns:1fr 1fr}.stages{grid-template-columns:repeat(3,1fr)}.gates{grid-template-columns:1fr}h1{font-size:25px}.hbar{grid-template-columns:110px 1fr 46px}.gbar{grid-template-columns:1fr;gap:4px}}
+</style>
+
+</head>
+<body>
+<header class="top"><div class="in">
+  <div class="crumb"><a href="../">Ahmed Iqbal</a> / Portfolio project</div>
+  <h1>AI operations agent: architecture and results</h1>
+  <p class="sub">How the staff movements agent is put together, where the AI sits, and the controls around it: data freshness checks, a three-layer privacy guard, a confidence gate with human approval, an audit trail, alerts and an evaluation against an answer key.</p>
+  <span class="pill">Fictional organisation: Northwind Community Services</span><span class="pill">Synthetic data only</span><span class="pill">Python, Claude API, built with Claude Code</span>
+  <div style="height:22px"></div>
+</div></header>
+<main>
+
+<h2>The problem</h2>
+<p class="lead">Every morning an office coordinator spent 30 to 45 minutes reading a shared mailbox, text messages, a travel calendar and an HR leave export, then typing a "who is where today" email for about 60 staff across three offices. It was slow, easy to get wrong, and it sometimes exposed why someone was on leave.</p>
+
+<div class="grid4">
+  <div class="card stat"><div class="n">99.5%</div><div class="l">of 1,800 person-days correct (30 days, 60 staff)</div></div>
+  <div class="card stat"><div class="n">97% vs 84%</div><div class="l">real movements found: agent vs the manual email</div></div>
+  <div class="card stat"><div class="n">0 vs 23</div><div class="l">leave reasons disclosed: agent vs the manual email</div></div>
+  <div class="card stat"><div class="n">1.3 a day</div><div class="l">decisions sent to a person for approval, on average</div></div>
+</div>
+
+<h2 style="margin-top:30px">Architecture</h2>
+<p class="lead">The AI does one job: turning free-text messages such as "stuck behind an accident on the ring road, in about 10" into structured claims with a confidence score. Everything else is ordinary code, so it is fixed, testable and the same every day.</p>
+<div class="diagram">
+<svg viewBox="0 0 1080 430" width="100%" role="img" aria-label="Architecture diagram: three sources pass a freshness check and a privacy guard; Claude reads messages; a rules engine reconciles; a confidence gate sends clear decisions to the daily report and uncertain ones to an approval queue; everything is written to an audit log and scored by an evaluation.">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6b7b"/></marker></defs>
+  <g font-size="13">
+    <rect x="10" y="20" width="160" height="52" rx="9" fill="#e6f2f6" stroke="#2a7f9e"/><text x="90" y="42" text-anchor="middle" font-weight="700" fill="#0f2a44">Mailbox and SMS</text><text x="90" y="60" text-anchor="middle" fill="#5b6b7b" font-size="12">free text</text>
+    <rect x="10" y="86" width="160" height="52" rx="9" fill="#e6f2f6" stroke="#2a7f9e"/><text x="90" y="108" text-anchor="middle" font-weight="700" fill="#0f2a44">Travel calendar</text><text x="90" y="126" text-anchor="middle" fill="#5b6b7b" font-size="12">with last sync time</text>
+    <rect x="10" y="152" width="160" height="52" rx="9" fill="#e6f2f6" stroke="#2a7f9e"/><text x="90" y="174" text-anchor="middle" font-weight="700" fill="#0f2a44">HR leave feed</text><text x="90" y="192" text-anchor="middle" fill="#5b6b7b" font-size="12">includes leave types</text>
+    <rect x="215" y="78" width="150" height="70" rx="9" fill="#fff" stroke="#c0392b"/><text x="290" y="104" text-anchor="middle" font-weight="700" fill="#0f2a44">Freshness check</text><text x="290" y="122" text-anchor="middle" fill="#5b6b7b" font-size="12">missing or stale</text><text x="290" y="138" text-anchor="middle" fill="#5b6b7b" font-size="12">source raises alert</text>
+    <rect x="405" y="70" width="170" height="86" rx="9" fill="#fff" stroke="#c0392b"/><text x="490" y="94" text-anchor="middle" font-weight="700" fill="#0f2a44">Privacy guard</text><text x="490" y="112" text-anchor="middle" fill="#5b6b7b" font-size="12">1. allow-list HR fields</text><text x="490" y="128" text-anchor="middle" fill="#5b6b7b" font-size="12">2. redact private words</text><text x="490" y="144" text-anchor="middle" fill="#5b6b7b" font-size="12">3. tripwire, fails closed</text>
+    <rect x="615" y="20" width="160" height="70" rx="9" fill="#0f2a44"/><text x="695" y="46" text-anchor="middle" font-weight="700" fill="#fff">Claude</text><text x="695" y="64" text-anchor="middle" fill="#cfe0ea" font-size="12">messages to structured</text><text x="695" y="80" text-anchor="middle" fill="#cfe0ea" font-size="12">claims (JSON schema)</text>
+    <rect x="815" y="20" width="130" height="70" rx="9" fill="#fbfcfd" stroke="#9fb3c3"/><text x="880" y="46" text-anchor="middle" font-weight="700" fill="#0f2a44">Response cache</text><text x="880" y="64" text-anchor="middle" fill="#5b6b7b" font-size="12">recorded runs,</text><text x="880" y="80" text-anchor="middle" fill="#5b6b7b" font-size="12">replayable</text>
+    <rect x="615" y="126" width="160" height="70" rx="9" fill="#fff" stroke="#2a7f9e"/><text x="695" y="152" text-anchor="middle" font-weight="700" fill="#0f2a44">Rules engine</text><text x="695" y="170" text-anchor="middle" fill="#5b6b7b" font-size="12">fixed precedence,</text><text x="695" y="186" text-anchor="middle" fill="#5b6b7b" font-size="12">confidence by rule</text>
+    <rect x="615" y="232" width="160" height="62" rx="9" fill="#fff" stroke="#c0392b"/><text x="695" y="258" text-anchor="middle" font-weight="700" fill="#0f2a44">Confidence gate</text><text x="695" y="276" text-anchor="middle" fill="#5b6b7b" font-size="12">75 or more publishes</text>
+    <rect x="845" y="232" width="200" height="62" rx="9" fill="#e5f4ec" stroke="#2e8b57"/><text x="945" y="258" text-anchor="middle" font-weight="700" fill="#0f2a44">Daily report</text><text x="945" y="276" text-anchor="middle" fill="#5b6b7b" font-size="12">one-line reason per person</text>
+    <rect x="845" y="320" width="200" height="62" rx="9" fill="#e5f4ec" stroke="#2e8b57"/><text x="945" y="346" text-anchor="middle" font-weight="700" fill="#0f2a44">Approval queue</text><text x="945" y="364" text-anchor="middle" fill="#5b6b7b" font-size="12">a person approves or corrects</text>
+    <rect x="215" y="320" width="360" height="62" rx="9" fill="#fbfcfd" stroke="#dfe6ec" stroke-dasharray="5 4"/><text x="395" y="346" text-anchor="middle" font-weight="700" fill="#0f2a44">Audit log and alerts</text><text x="395" y="364" text-anchor="middle" fill="#5b6b7b" font-size="12">every decision, every click, every source problem</text>
+    <rect x="10" y="320" width="170" height="62" rx="9" fill="#fff" stroke="#2a7f9e"/><text x="95" y="346" text-anchor="middle" font-weight="700" fill="#0f2a44">Evaluation</text><text x="95" y="364" text-anchor="middle" fill="#5b6b7b" font-size="12">vs answer key and manual</text>
+    <g stroke="#5b6b7b" stroke-width="1.5" fill="none" marker-end="url(#ar)">
+      <path d="M170 46 H192 V105 H212"/><path d="M170 112 H212"/><path d="M170 178 H192 V121 H212"/>
+      <path d="M365 113 H402"/>
+      <path d="M575 95 H595 V55 H612"/><path d="M575 135 H595 V161 H612"/>
+      <path d="M775 55 H812"/><path d="M695 90 V123"/>
+      <path d="M695 196 V229"/>
+      <path d="M775 263 H842"/><path d="M775 278 H800 V351 H842"/>
+      <path d="M945 320 V297"/>
+      <path d="M695 294 V351 H578"/><path d="M215 351 H183"/>
+    </g>
+    <text x="780" y="255" fill="#5b6b7b" font-size="11.5">yes</text><text x="806" y="318" fill="#5b6b7b" font-size="11.5">no</text>
+    <text x="10" y="415" fill="#5b6b7b" font-size="12.5">Red borders mark controls. The dark box is the only part that is AI. The approval answer flows back into the report and is carried forward to later days covered by the same evidence.</text>
+  </g>
+</svg></div>
+
+<h2 style="margin-top:30px">Design decisions</h2>
+<div class="grid2">
+  <div class="card"><h3>The model reads, the rules decide</h3><p style="margin:0">Claude only interprets messages. Whose status wins is settled by six fixed precedence rules, for example a direct message from the person beats approved leave, which beats a confirmed trip. Confidence is adjusted by rule, not by the model: a colleague's report is capped at 70, a message that could fit two people at 50, anything from a stale source at 65.</p></div>
+  <div class="card"><h3>Uncertain means ask, not guess</h3><p style="margin:0">Decisions under the threshold of 75 are not published. They wait in an approval queue with the best guess attached, and one click approves or corrects them. Over 30 days that was 39 approvals, 1.3 a day on average and 5 on the worst day.</p></div>
+  <div class="card"><h3>Privacy fails closed</h3><p style="margin:0">HR records are rebuilt with only person, dates and approval state, so leave types never enter the pipeline. Private words in messages are replaced with [private]. Then a tripwire checks every payload bound for the model against the exact leave types and notes seen in the raw feed, and blocks the request if one appears.</p></div>
+  <div class="card"><h3>Every answer is checkable</h3><p style="margin:0">Each line in the report carries a one-line reason. Every decision, approval and source problem is written to an audit log. The answer key is never read by the agent, and a test proves it.</p></div>
+</div>
+
+<h2 style="margin-top:30px">Controls</h2>
+<div class="card scroll" style="padding:0"><table>
+<thead><tr><th style="width:190px">Area</th><th>What is in place</th><th style="width:260px">Evidence</th></tr></thead>
+<tbody>
+<tr><td><b>Data quality</b></td><td>Each source is checked for missing or stale data before use. Anything read from a stale source is capped below the publish threshold, so it goes to a person.</td><td>4 source alerts raised in 30 days: HR feed missing once, HR feed stale once, calendar stale twice</td></tr>
+<tr><td><b>Privacy</b></td><td>Three-layer guard: allow-list, redaction, fail-closed tripwire. The only wording the system has for an absence is "On leave".</td><td>0 leave reasons disclosed, 17 forbidden strings checked on every run</td></tr>
+<tr><td><b>Human oversight</b></td><td>Confidence gate with a configurable threshold and a one-click approval queue.</td><td>97.4% of decisions published without review, 99.49% of those correct</td></tr>
+<tr><td><b>Auditability</b></td><td>Append-only audit log of decisions, approvals and alerts. One-line reason on every report line.</td><td><code>out/audit.jsonl</code>, <code>out/alerts.jsonl</code></td></tr>
+<tr><td><b>Model use</b></td><td>Structured outputs against a JSON schema. Model and effort level set by configuration. Responses cached and marked as live API calls, so runs can be replayed and compared.</td><td>30 recorded readings, one per day</td></tr>
+<tr><td><b>Testing</b></td><td>30 automated tests. The privacy tests plant canary values in the HR feed, capture every model request, scan everything the dashboard can serve and everything written to disk, and deliberately break the redaction layer to prove the tripwire still stops the request.</td><td><code>tests/test_privacy.py</code>, <code>tests/test_pipeline.py</code></td></tr>
+<tr><td><b>Evaluation</b></td><td>Scored against an answer key and against a simulated manual email, with accuracy broken down by scenario (late, sick, travel, cancelled trips, two people with the same name and more).</td><td>Results table below</td></tr>
+</tbody></table></div>
+
+<h2 style="margin-top:30px">Results</h2>
+<div class="card scroll" style="padding:0"><table>
+<thead><tr><th></th><th>Correct</th><th>Accuracy</th><th>Movements found</th><th>Missed</th><th>Wrong status</th><th>False alarms</th></tr></thead>
+<tbody>
+<tr><td><b>Agent, approval queue answered</b></td><td>1,791</td><td>99.50%</td><td>214 of 220 (97.3%)</td><td>6</td><td>0</td><td>3</td></tr>
+<tr><td><b>Agent, gate switched off</b></td><td>1,777</td><td>98.72%</td><td>210 of 220 (95.5%)</td><td>7</td><td>3</td><td>13</td></tr>
+<tr><td><b>Manual email (simulated)</b></td><td>1,747</td><td>97.06%</td><td>184 of 220 (83.6%)</td><td>25</td><td>11</td><td>17</td></tr>
+</tbody></table></div>
+<p class="note">The agent's 9 remaining errors are all cases where no source held the truth: movements with no evidence anywhere, people who changed plans without telling anyone, and one trip added after the calendar's last sync. Turning the confidence gate off adds 14 errors, which is the measurable value of the human approval step.</p>
+
+<div class="grid2" style="margin-top:22px">
+  <div class="card"><h3>How to read these numbers honestly</h3>
+    <ul class="controls">
+      <li>The cached model readings are one recorded run with real Claude API responses. Model output varies slightly between runs.</li>
+      <li>The manual email is simulated: its mistakes are injected at fixed rates, not measured from a person.</li>
+      <li>The approver is assumed to answer correctly.</li>
+      <li>Most person-days are uneventful, so "movements found" is the more telling measure than overall accuracy.</li>
+      <li>Redaction of free text is a word list, so unusual phrasing of a private reason could reach the model. The HR feed guarantee does not depend on it.</li>
+    </ul></div>
+  <div class="card"><h3>What it would need before real use</h3>
+    <ul class="controls">
+      <li>Single sign-on and role-based access, so only named approvers can answer the queue.</li>
+      <li>A model service hosted in Australia with no training on the organisation's data, and keys held in a secrets store.</li>
+      <li>A database in place of local files for approvals and the audit log, with a retention period agreed with privacy.</li>
+      <li>Alerts sent to the team channel or email, and a monthly report of approval rate and accuracy to watch for drift.</li>
+      <li>A privacy impact assessment and a pilot with every output reviewed before the gate is relied on.</li>
+    </ul></div>
+</div>
+<p style="margin-top:22px">The code runs locally and is not public. A walkthrough is available on request. <a href="../">Back to the portfolio</a> or see the <a href="../toolkit/">AI use case toolkit</a>.</p>
+</main>
+<footer>Ahmed Iqbal. Fictional organisation and synthetic data.</footer>
+</body>
+</html>
