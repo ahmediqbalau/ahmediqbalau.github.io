@@ -275,7 +275,7 @@ footer{max-width:1120px;margin:0 auto;padding:0 22px 40px;color:var(--mute);font
       <h3>What it is</h3>
       <p>A portfolio prototype showing how I approach AI governance and solution design in a regulated, sensitive-information setting: start with the problem, choose the simplest pattern that works, build the guardrails in from the start, test for accuracy and fairness before anyone relies on it, and keep a register leadership can actually use.</p>
       <h3>How it was built</h3>
-      <p>I designed the assessment rules, patterns and evaluation, and built it with Claude as my AI coding partner. The page is plain HTML, CSS and JavaScript. The evaluation is a Python script using scikit-learn, with a fixed random seed so the numbers can be reproduced. You can read the <a href="eval/evaluate.py">evaluation script</a> and its <a href="eval/results.json">results file</a>.</p>
+      <p>I set the brief and direction, and Claude, as my AI coding partner, drafted the assessment rules, patterns, evaluation and code. The page is plain HTML, CSS and JavaScript. The evaluation is a Python script using scikit-learn, with a fixed random seed so the numbers can be reproduced. You can read the <a href="eval/evaluate.py">evaluation script</a> and its <a href="eval/results.json">results file</a>.</p>
     </div>
     <div class="card">
       <h3>What it is not</h3>
@@ -622,8 +622,8 @@ function renderEval(){
   document.getElementById('evalBody').innerHTML=`
   <div class="grid4">
     <div class="card stat"><div class="n">${R.test_size.toLocaleString()}</div><div class="l">Synthetic test complaints, ${R.test_urgent} urgent</div></div>
-    <div class="card stat"><div class="n">${Math.round((R.v1.groups['style: standard English'].urgent_recall-R.v1.groups['style: limited English'].urgent_recall)*100)} pts</div><div class="l">Baseline gap in urgent cases caught, standard vs limited English</div></div>
-    <div class="card stat"><div class="n">${(n=>n+(n===1?' pt':' pts'))(Math.abs(Math.round(R.v2.recall_gap_standard_vs_limited*100)))}</div><div class="l">Gap after fixes (version 2)</div></div>
+    <div class="card stat"><div class="n">${((R.v1.groups['style: standard English'].urgent_recall-R.v1.groups['style: limited English'].urgent_recall)*100).toFixed(1)} pts</div><div class="l">Baseline gap in urgent cases caught, standard vs limited English</div></div>
+    <div class="card stat"><div class="n">${Math.abs(R.v2.recall_gap_standard_vs_limited*100).toFixed(1)} pts</div><div class="l">Gap after fixes (version 2). Version 3 reopens it, see below</div></div>
     <div class="card stat"><div class="n">${pct(q.urgent_in_first_third_fifo)} to ${pct(q.urgent_in_first_third_v2)}</div><div class="l">Urgent complaints read in the first third of the queue: first come first served vs model order</div></div>
   </div>
 
@@ -644,7 +644,8 @@ function renderEval(){
     <div class="card"><h3>What the test found</h3>
       <ul class="controls">
         <li><b>The baseline was unfair.</b> Trained on historic complaints that were mostly typed in standard English, it caught ${pct(g(R.v1,keys[0]))} of urgent complaints written that way but only ${pct(g(R.v1,keys[1]))} written in limited English, and ${pct(g(R.v1,keys[3]))} from phone transcripts against ${pct(g(R.v1,keys[2]))} from the online form.</li>
-        <li><b>The fixes closed the gap.</b> Rebalancing the training data to reflect who actually makes complaints, and adding character-level features that cope with misspellings, brought every group to between ${pct(Math.min(...keys.map(k=>g(R.v2,k))))} and ${pct(Math.max(...keys.map(k=>g(R.v2,k))))}.</li>
+        <li><b>The fixes narrowed the gap to 1.5 points in version 2.</b> Rebalancing the training data to reflect who actually makes complaints, and adding character-level features that cope with misspellings, brought every group to between ${pct(Math.min(...keys.map(k=>g(R.v2,k))))} and ${pct(Math.max(...keys.map(k=>g(R.v2,k))))}.</li>
+        <li><b>Lowering the threshold brought a gap back.</b> Version 3 catches more urgent complaints overall, but ${pct(g(R.v3,keys[1]))} in limited English against ${pct(g(R.v3,keys[0]))} in standard English. That 10-point gap is over the 5-point review trigger in the model card, so version 3 would need review before a pilot.</li>
         <li><b>It is still not safe to rely on alone.</b> Even version 3 misses ${R.v3.urgent_missed} of ${R.test_urgent} urgent complaints and wrongly flags ${pct(R.v3.false_alarm_rate)} of standard ones.</li>
       </ul></div>
     <div class="card"><h3>Deployment decision</h3>
@@ -662,7 +663,7 @@ function renderEval(){
       <tr><th>Training data</th><td>${R.train_size.toLocaleString()} synthetic complaints. ${esc(R.split)}.</td></tr>
       <tr><th>Test data</th><td>${R.test_size.toLocaleString()} synthetic complaints with a realistic mix: about a third in limited English and a third as phone transcripts. Random seed ${R.seed}.</td></tr>
       <tr><th>Groups tested</th><td>Writing style (standard or limited English) and channel (online form or phone transcript).</td></tr>
-      <tr><th>Known limits</th><td>Misses unfamiliar wording of urgent situations. Example the model scored low: <i>"${esc(R.missed_examples_v3[0]?R.missed_examples_v3[0].text:'')}"</i>. Synthetic data cannot show how real complaints are written.</td></tr>
+      <tr><th>Known limits</th><td>Misses unfamiliar wording of urgent situations. Example the model scored low: <i>"${esc(R.missed_examples_v3[0]?R.missed_examples_v3[0].text:'')}"</i>. Synthetic data cannot show how real complaints are written. The version 3 threshold was chosen on the test set, so its results are likely optimistic; a separate validation set is needed.</td></tr>
       <tr><th>Monitoring</th><td>Monthly: urgent recall and false alarms by group, override rate, and score drift. A group gap above 5 points triggers review.</td></tr>
       <tr><th>Reproduce</th><td><a href="eval/evaluate.py">evaluate.py</a> and <a href="eval/results.json">results.json</a></td></tr>
     </tbody></table>
